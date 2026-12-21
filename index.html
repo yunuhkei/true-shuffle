@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="True Shuffle">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1d3bff">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>True Shuffle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#0c0e13;--mut:#596070;--soft:#f0f2f7;--line:#dde1ea;--band:#1d3bff;--acc:#ffe14a}
+@media (prefers-color-scheme:dark){:root{--bg:#0c0e13;--ink:#f1f2f4;--mut:#9aa0ad;--soft:#171a22;--line:#272b35;--band:#1830d0}}
+.np{padding-top:max(16px,env(safe-area-inset-top))!important}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+.w{max-width:1240px;margin:0 auto;padding:0 18px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--soft);padding:0 18px;font-weight:600}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.np{background:var(--band);color:#fff;padding:16px 0 30px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:26px;flex-wrap:wrap}
+.logo{font:800 20px Archivo,sans-serif;display:flex;gap:8px;align-items:center}
+.sync{font-size:13px;opacity:.85}
+.meta{font-size:14px;opacity:.85;margin-bottom:10px}
+#tt{font-size:40px;font-size:clamp(34px,8vw,56px);font-weight:800;overflow-wrap:anywhere}
+#ar{font-size:19px;margin-top:10px;opacity:.92;min-height:1.5em}
+.ctl{display:flex;align-items:center;gap:14px;margin-top:26px;flex-wrap:wrap}
+.rb{width:56px;height:56px;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.16);border:0;color:#fff}
+.rb:disabled{opacity:.35;cursor:default}
+.pl{display:inline-flex;align-items:center;gap:10px;min-height:60px;padding:8px 26px;border-radius:999px;background:var(--acc);color:#0c0e13;font-weight:700;font-size:17px;text-decoration:none;cursor:pointer}
+.bar{height:8px;background:rgba(255,255,255,.22);border-radius:9px;margin-top:28px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.hint{font-size:14px;opacity:.88;margin-top:10px;max-width:62ch}
+audio{width:100%;margin-top:20px}
+</style>
+<header class="np"><div class="w">
+  <div class="top">
+    <div class="logo"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>True Shuffle</div>
+    <span class="sync" id="sy">Saved on this device</span>
+  </div>
+  <div class="meta" id="mt"></div>
+  <h1 id="tt">Loading…</h1>
+  <div id="ar"></div>
+  <div class="ctl">
+    <button class="rb" id="pv" aria-label="Previous song"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M19 5v14L9 12zM4.5 5H7v14H4.5z"/></svg></button>
+    <a class="pl" id="go" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><span id="gol">Play</span></a>
+    <button class="rb" id="nx" aria-label="Next song"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M5 5v14l10-7zM17 5h2.5v14H17z"/></svg></button>
+  </div>
+  <audio id="au" controls hidden></audio>
+  <div class="bar" aria-hidden="true"><i id="pb"></i></div>
+  <div class="hint" id="hn"></div>
+</div></header>
+
+<style>
+main section{padding:32px 0;border-bottom:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:30px;margin-bottom:14px}
+h3{font-size:19px;margin:18px 0 6px}
+ol.q,ul.pls{list-style:none;margin:0;padding:0}
+ol.q li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.n{color:var(--mut);font-size:13px;width:2em;flex:none;text-align:right}
+.st b{display:block;font-weight:600;overflow-wrap:anywhere}.st span{color:var(--mut);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+label.sw{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--band);flex:none}
+select,input[type=text],textarea{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;width:100%}
+select{min-height:44px}
+textarea{min-height:150px;resize:vertical}
+.mut{color:var(--mut);font-size:14px}
+.pri{background:var(--band);color:#fff;border-color:transparent}
+.more{color:var(--mut);font-size:14px;padding-top:10px}
+#cpo{margin-top:10px;min-height:120px}
+</style>
+<main>
+<section><div class="w grid">
+  <div>
+    <h2>Up next</h2>
+    <ol class="q" id="ql"></ol>
+    <div class="more" id="qm"></div>
+  </div>
+  <div>
+    <h2>Shuffle settings</h2>
+    <label class="sw"><input type="checkbox" id="spr"> Keep the same artist from playing twice in a row</label>
+    <h3>Open songs in</h3>
+    <select id="svc" aria-label="Music app for songs without a link">
+      <option value="spotify">Spotify</option><option value="ytm">YouTube Music</option><option value="apple">Apple Music</option><option value="yt">YouTube</option>
+    </select>
+    <p class="mut">Used for songs you added by name. Songs added as links open where the link points.</p>
+    <div class="row">
+      <button id="rs">Shuffle again from scratch</button>
+      <button id="cp">Copy the shuffled order</button>
+    </div>
+    <textarea id="cpo" readonly hidden aria-label="Shuffled order to copy"></textarea>
+    <p class="mut">Want it to play nonstop in Spotify or another app? Copy the order, paste it into a playlist converter like TuneMyMusic to make a new playlist, then play that playlist with shuffle off.</p>
+  </div>
+</div></section>
+
+<style>
+ul.pls li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+ul.pls b{overflow-wrap:anywhere}
+.del{flex:none;background:transparent}
+.del.sure{background:#d92d20;color:#fff;border-color:transparent}
+.file{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-weight:600;cursor:pointer}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.file:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+<section id="library"><div class="w grid">
+  <div>
+    <h2>Your playlists</h2>
+    <p class="mut">Ticked playlists go into one big shuffle. A song in two playlists only counts once.</p>
+    <ul class="pls" id="pls"></ul>
+  </div>
+  <div>
+    <h2>Add a playlist</h2>
+    <form id="af">
+      <input type="text" id="nm" placeholder="Playlist name" aria-label="Playlist name" autocomplete="off">
+      <div style="height:10px"></div>
+      <textarea id="tx" aria-label="Songs to add" placeholder="Paste songs, one per line:
+https://open.spotify.com/track/…
+https://music.youtube.com/watch?v=…
+Frank Ocean - Pink + White
+SZA - Good Days"></textarea>
+      <div class="row">
+        <button type="submit" class="pri">Add songs</button>
+        <label class="file">Import a playlist file<input type="file" id="csv" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
+        <label class="file">Add audio files<input type="file" id="aud" accept="audio/*" multiple></label>
+      </div>
+    </form>
+    <p class="mut">Audio files play right here and go to the next song on their own, but they're only kept until you close the page.</p>
+  </div>
+</div></section>
+
+<style>
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 28px}
+.how div{border-top:3px solid var(--band);padding-top:10px}
+.how p{margin:4px 0 0;font-size:15px}
+.why{max-width:70ch}
+</style>
+<section><div class="w">
+  <h2>Getting your playlists in</h2>
+  <div class="how">
+    <div><h3>Spotify</h3><p>On a computer, open the playlist, click one song, press Ctrl+A then Ctrl+C, and paste here. That gives song links. For song names too, save the playlist as a CSV with a tool like Exportify or TuneMyMusic and import the file.</p></div>
+    <div><h3>Apple Music / iTunes</h3><p>On a computer, select the playlist, then File › Library › Export Playlist. Import the .txt file it saves.</p></div>
+    <div><h3>YouTube & YouTube Music</h3><p>Copy each song's share link and paste them one per line, or type "Artist - Song" lines.</p></div>
+    <div><h3>Anything else</h3><p>Type or paste "Artist - Song", one per line. Any CSV with a song or title column works too.</p></div>
+  </div>
+</div></section>
+
+<section><div class="w why">
+  <h2>Why other apps keep playing the same songs</h2>
+  <p>Most music apps don't do a pure shuffle. They spread artists out, lean toward songs you play a lot, or mix in recommendations, and every time shuffle restarts the same favorites can land near the top again. This app shuffles your whole list once using your device's secure random number generator, then plays straight through it. No song comes back until every other song has played, and the next round gets a brand-new order.</p>
+</div></section>
+</main>
+
+<style>
+#ms{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:15px;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:9}
+</style>
+<div id="ms" role="status" hidden></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>{const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=lim);return x%n};
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(Math.imul(h,33)^s.charCodeAt(i))>>>0;return h.toString(36)};
+const safeJSON=(s,d)=>{try{return (JSON.parse(s)||d)}catch(e){return d}};
+const SAMPLE=[['Digital Love','Daft Punk'],['Pink + White','Frank Ocean'],['Good Days','SZA'],['The Less I Know the Better','Tame Impala'],['Money Trees','Kendrick Lamar'],['Dreams','Fleetwood Mac'],['Ms. Jackson','Outkast'],['Dark Red','Steve Lacy'],['On & On','Erykah Badu'],['Reptilia','The Strokes'],['Redbone','Childish Gambino'],['Chamber of Reflection','Mac DeMarco']];
+const NAMES={spotify:'Spotify',youtube:'YouTube',apple:'Apple Music',soundcloud:'SoundCloud',file:'Audio file',link:'Link'};
+const SVC={spotify:['Spotify',q=>'https://open.spotify.com/search/'+encodeURIComponent(q)],ytm:['YouTube Music',q=>'https://music.youtube.com/search?q='+encodeURIComponent(q)],apple:['Apple Music',q=>'https://music.apple.com/us/search?term='+encodeURIComponent(q)],yt:['YouTube',q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q)]};
+const src=u=>!u?'':/^blob:/.test(u)?'file':/spotify\.com/.test(u)?'spotify':/youtu/.test(u)?'youtube':/apple\.com/.test(u)?'apple':/soundcloud/.test(u)?'soundcloud':'link';
+
+let P=[],S={cycle:[],pos:0,round:1},pref={svc:'spotify',spread:true},LIB=new Map(),col=null;
+const au=$('au'),go=$('go');
+
+/* ---------- storage ---------- */
+const LS='trueshuffle-v1';
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({P:P.filter(p=>!p.tmp),S,pref}))}catch(e){}};
+const lsLoad=()=>{try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}};
+let chain=Promise.resolve(),stT=0;
+const q=fn=>{chain=chain.then(fn).catch(()=>{})};
+const real=()=>P.some(p=>!p.tmp);
+function savePl(p){lsSave();if(col&&!p.tmp)q(()=>col.doc(p.id).set({kind:'pl',id:p.id,name:p.name,on:p.on,songs:JSON.stringify(p.songs)}))}
+function delPl(id){lsSave();if(col)q(()=>col.doc(id).delete())}
+function save(){lsSave();if(!col||!real())return;clearTimeout(stT);stT=setTimeout(()=>q(()=>col.doc('state').set({kind:'st',S:JSON.stringify(S),pref:JSON.stringify(pref)})),900)}
+const sync=t=>{$('sy').textContent=t};
+
+/* ---------- shuffle ---------- */
+function lib(){const m=new Map();for(const p of P)if(p.on)for(const [t,a,u] of p.songs){const id=hash(u||(a+'|'+t).toLowerCase());if(!m.has(id))m.set(id,{id,t,a,u,s:src(u)})}return m}
+const art=id=>((LIB.get(id)||{}).a||'').toLowerCase().trim();
+function spread(a){for(let i=1;i<a.length;i++){const p=art(a[i-1]);if(!p||art(a[i])!==p)continue;for(let j=i+1;j<a.length;j++)if(art(a[j])!==p){[a[i],a[j]]=[a[j],a[i]];break}}}
+function mix(ids,avoid){const a=shuf(ids.slice());if(avoid&&a.length>1&&a[0]===avoid){const j=1+rnd(a.length-1);[a[0],a[j]]=[a[j],a[0]]}if(pref.spread)spread(a);return a}
+function rebuild(fresh){
+  LIB=lib();const ids=[...LIB.keys()];
+  if(fresh||!S.cycle||!S.cycle.length){S={cycle:mix(ids),pos:0,round:fresh?1:(S.round||1)};return save()}
+  const played=S.cycle.slice(0,S.pos+1).filter(i=>LIB.has(i)),ps=new Set(played),rest=mix(ids.filter(i=>!ps.has(i)));
+  if(!played.length){S.cycle=rest;S.pos=0}else{S.cycle=played.concat(rest);S.pos=played.length-1}
+  save();
+}
+function next(auto){if(!S.cycle.length)return;if(S.pos<S.cycle.length-1)S.pos++;else{const last=S.cycle[S.pos];S.cycle=mix([...LIB.keys()],last);S.pos=0;S.round=(S.round||1)+1;msg(`Every song played. Round ${S.round} starts with a new order.`)}save();draw(auto)}
+function prev(){if(S.pos>0){S.pos--;save();draw(true)}}
+
+/* ---------- drawing ---------- */
+function draw(auto){
+  const n=S.cycle.length,s=LIB.get(S.cycle[S.pos]);
+  $('pv').disabled=!s||S.pos===0;$('nx').disabled=!s;
+  if(!s){$('tt').textContent='Add a playlist to start';$('ar').textContent='Paste songs or import a playlist below.';$('mt').textContent='';go.hidden=true;au.hidden=true;au.pause();$('pb').style.width='0';$('hn').textContent=''}
+  else{
+    go.hidden=false;
+    $('mt').textContent=`Round ${S.round||1} · song ${S.pos+1} of ${n}`;
+    $('tt').textContent=s.t;$('ar').textContent=s.a||'';
+    $('pb').style.width=((S.pos+1)/n*100)+'%';
+    const left=n-S.pos-1,lt=left?`${left} more song${left>1?'s':''} before anything repeats.`:'Last song of this round. Next starts a fresh shuffle.';
+    if(s.s==='file'){
+      au.hidden=false;go.removeAttribute('href');
+      if(au.src!==s.u)au.src=s.u;
+      if(auto)au.play().catch(()=>{});
+      $('gol').textContent=au.paused&&!auto?'Play':'Pause';
+      $('hn').textContent=lt+' Audio files play here and move on by themselves.';
+    }else{
+      au.pause();au.hidden=true;
+      go.href=s.u||SVC[pref.svc][1]((s.a?s.a+' ':'')+s.t);
+      $('gol').textContent='Play on '+(s.u?NAMES[s.s]:SVC[pref.svc][0]);
+      $('hn').textContent=lt+' The song opens in that app. Come back and tap next for the next one.';
+    }
+  }
+  const up=S.cycle.slice(S.pos+1,S.pos+21);
+  $('ql').innerHTML=up.map((id,i)=>{const x=LIB.get(id);return x?`<li><span class="n">${i+1}</span><span class="st"><b>${esc(x.t)}</b><span>${esc(x.a||'Unknown artist')}${x.s?' · '+esc(NAMES[x.s]):''}</span></span></li>`:''}).join('');
+  const rest=n-S.pos-1-up.length;
+  $('qm').textContent=!s?'':rest>0?`+ ${rest} more in this round`:up.length?'':'Nothing left this round. Next starts a new shuffle.';
+  $('pls').innerHTML=P.map(p=>`<li><label class="sw"><input type="checkbox" data-on="${esc(p.id)}" ${p.on?'checked':''}><span><b>${esc(p.name)}</b><br><span class="mut">${p.songs.length} song${p.songs.length===1?'':'s'}${p.sample?' · sample list, it goes away when you add your own':p.tmp?' · this visit only':''}</span></span></label>${p.sample?'':`<button class="del" data-del="${esc(p.id)}">Remove</button>`}</li>`).join('')||'<li class="mut">No playlists yet.</li>';
+}
+let mT=0;
+function msg(t){const m=$('ms');m.textContent=t;m.hidden=false;clearTimeout(mT);mT=setTimeout(()=>m.hidden=true,3500)}
+function setPrefUI(){$('spr').checked=!!pref.spread;$('svc').value=pref.svc in SVC?pref.svc:'spotify'}
+
+/* ---------- parsing ---------- */
+function table(text,d){const rows=[];let row=[],f='',qt=false;for(let i=0;i<text.length;i++){const c=text[i];if(qt){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else qt=false}else f+=c}else if(c==='"'&&!f)qt=true;else if(c===d){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
+const findIdx=(h,res)=>{for(const re of res){const i=h.findIndex(x=>re.test(x));if(i>-1)return i}return -1};
+function fixUrl(u,spot){let m;if((m=u.match(/^spotify:track:([A-Za-z0-9]+)/)))return 'https://open.spotify.com/track/'+m[1];if(spot&&/^[A-Za-z0-9]{22}$/.test(u))return 'https://open.spotify.com/track/'+u;if(/^https?:\/\//.test(u))return u.replace(/^http:/,'https:');return ''}
+function lineSong(l,i){
+  l=l.trim().replace(/^\d{1,4}[.)]\s+/,'');if(!l||l.startsWith('#'))return null;
+  let u='',a='',t;const m=l.match(/https?:\/\/\S+/);
+  if(m){u=m[0].replace(/^http:/,'https:');l=l.replace(m[0],'').replace(/^[\s\-–—|:,]+|[\s\-–—|:,]+$/g,'')}
+  t=l;const sp=l.split(/\s+[-–—]\s+/);
+  if(sp.length>=2){a=sp[0];t=sp.slice(1).join(' - ')}else{const b=l.match(/^(.+?)\s+by\s+(.+)$/i);if(b){t=b[1];a=b[2]}}
+  if(!t.trim()){if(!u)return null;t=`${NAMES[src(u)]==='Link'?'Song':NAMES[src(u)]+' song'} ${i}`}
+  return [t.trim(),a.trim(),u];
+}
+function parse(text){
+  text=text.replace(/^\uFEFF/,'');const first=(text.split(/\r\n|\r|\n/).find(l=>l.trim())||'');if(!first)return [];
+  const d=first.includes('\t')?'\t':',',rows=table(text,d),head=(rows[0]||[]).map(h=>h.trim().toLowerCase());
+  const ti=findIdx(head,[/^(track name|track|title|song|song name|name)$/,/track name|title|song/]);
+  if(head.length>1&&ti>-1){
+    const ai=findIdx(head,[/^artist/,/artist/]),ui=findIdx(head,[/uri|url|link|spotify.*id/]),spot=ui>-1&&/spotify/.test(head[ui]);
+    return rows.slice(1).map(r=>{const t=(r[ti]||'').trim();if(!t)return null;return [t,ai>-1?(r[ai]||'').trim():'',ui>-1?fixUrl((r[ui]||'').trim(),spot):'']}).filter(Boolean);
+  }
+  return text.split(/\r\n|\r|\n/).map((l,i)=>lineSong(l,i+1)).filter(Boolean);
+}
+function buf(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsArrayBuffer(f)})}
+async function readFile(f){const b=new Uint8Array(await buf(f));let e='utf-8';if(b[0]===0xFF&&b[1]===0xFE)e='utf-16le';else if(b[0]===0xFE&&b[1]===0xFF)e='utf-16be';return new TextDecoder(e).decode(b)}
+
+function addPl(name,songs){
+  P=P.filter(p=>!p.sample);
+  const p={id:'p'+Date.now().toString(36)+rnd(46656).toString(36),name,on:true,songs};
+  P.push(p);savePl(p);rebuild();draw();msg(`Added ${songs.length} song${songs.length===1?'':'s'} to “${name}”.`);
+}
+
+/* ---------- events ---------- */
+$('nx').addEventListener('click',()=>next(true));
+$('pv').addEventListener('click',prev);
+go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file'){e.preventDefault();if(au.paused)au.play().catch(()=>{});else au.pause()}});
+au.addEventListener('play',()=>$('gol').textContent='Pause');
+au.addEventListener('pause',()=>$('gol').textContent='Play');
+au.addEventListener('ended',()=>next(true));
+$('spr').addEventListener('change',e=>{pref.spread=e.target.checked;rebuild();draw()});
+$('svc').addEventListener('change',e=>{pref.svc=e.target.value;save();draw()});
+$('rs').addEventListener('click',()=>{rebuild(true);draw();msg('Shuffled everything into a new order.')});
+$('cp').addEventListener('click',()=>{
+  const ids=S.cycle.slice(S.pos);if(!ids.length)return;
+  const t=ids.map(id=>{const s=LIB.get(id);return s?(s.a?s.a+' - ':'')+s.t:''}).filter(Boolean).join('\n');
+  const show=()=>{const o=$('cpo');o.value=t;o.hidden=false;o.focus();o.select()};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>msg(`Copied ${ids.length} songs in shuffled order.`),show);else show();
+});
+$('af').addEventListener('submit',e=>{
+  e.preventDefault();const songs=parse($('tx').value);
+  if(!songs.length){msg('No songs found. Paste links or "Artist - Song" lines, one per line.');return}
+  addPl($('nm').value.trim()||'Playlist '+(P.filter(p=>!p.tmp).length+1),songs);$('tx').value='';$('nm').value='';
+});
+$('csv').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const songs=parse(await readFile(f));if(!songs.length)return msg('Couldn\'t find songs in that file.');addPl($('nm').value.trim()||f.name.replace(/\.[^.]+$/,''),songs);$('nm').value=''}catch(err){msg('Couldn\'t read that file.')}
+});
+$('aud').addEventListener('change',e=>{
+  const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+  let p=P.find(x=>x.id==='files');if(!p){P=P.filter(x=>!x.sample);p={id:'files',name:'Audio files on this device',on:true,tmp:true,songs:[]};P.push(p)}
+  for(const f of fs){const base=f.name.replace(/\.[^.]+$/,'').replace(/_/g,' '),sp=base.split(/\s+[-–—]\s+/);p.songs.push(sp.length>1?[sp.slice(1).join(' - ').trim(),sp[0].trim(),URL.createObjectURL(f)]:[base.trim(),'',URL.createObjectURL(f)])}
+  rebuild();draw();msg(`Added ${fs.length} audio file${fs.length===1?'':'s'}.`);
+});
+$('pls').addEventListener('change',e=>{const id=e.target.dataset.on;if(!id)return;const p=P.find(x=>x.id===id);if(!p)return;p.on=e.target.checked;savePl(p);rebuild();draw()});
+$('pls').addEventListener('click',e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tap again to remove';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='Remove'}},3500);return}
+  const id=b.dataset.del,p=P.find(x=>x.id===id);P=P.filter(x=>x.id!==id);
+  if(p&&p.tmp)p.songs.forEach(s=>{try{URL.revokeObjectURL(s[2])}catch(err){}});else delPl(id);
+  rebuild();draw();msg('Playlist removed.');
+});
+
+/* ---------- account sync ---------- */
+async function connect(){
+  const c=window.claude;if(!c||!c.use)return;
+  sync('Syncing…');const timer=setTimeout(()=>sync('Saved on this device'),10000);
+  try{
+    const [d,u]=await Promise.all([c.use('db'),c.use('user')]);
+    if(!d||!u){clearTimeout(timer);return sync('Saved on this device')}
+    const uid=await u.id(),C=d.collection('data/users/'+uid),qs=await C.get();clearTimeout(timer);
+    const docs=qs.docs.map(x=>x.data()),cached=qs.metadata&&qs.metadata.fromCache;
+    const pls=docs.filter(x=>x.kind==='pl').map(x=>({id:x.id,name:x.name,on:x.on!==false,songs:safeJSON(x.songs,[])})).sort((a,b)=>a.id<b.id?-1:1);
+    const st=docs.find(x=>x.kind==='st');col=C;
+    if(pls.length){
+      P=pls.concat(P.filter(p=>p.tmp&&!p.sample));
+      if(st){S=safeJSON(st.S,S);pref=Object.assign(pref,safeJSON(st.pref,{}))}
+      setPrefUI();rebuild();draw();lsSave();
+    }else if(!cached&&real()){P.filter(p=>!p.tmp).forEach(savePl);save()}
+    sync('Synced to your account');
+  }catch(err){clearTimeout(timer);sync('Saved on this device')}
+}
+
+/* ---------- start ---------- */
+const L=lsLoad();
+if(L&&L.P&&L.P.length){P=L.P;S=L.S||S;pref=Object.assign(pref,L.pref||{})}
+else P=[{id:'sample',name:'Sample mix',on:true,sample:true,tmp:true,songs:SAMPLE.map(([t,a])=>[t,a,''])}];
+setPrefUI();rebuild();draw();connect();
+
+}
+</script>
+</body></html>
