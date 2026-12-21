@@ -42,6 +42,8 @@ a{color:inherit}
 .bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
 .hint{font-size:14px;opacity:.88;margin-top:10px;max-width:62ch}
 audio{width:100%;margin-top:20px}
+#scw{margin-top:20px;border-radius:14px;overflow:hidden;background:#fff}
+#scw iframe{display:block;width:100%;height:166px;border:0}
 </style>
 <header class="np"><div class="w">
   <div class="top">
@@ -57,6 +59,8 @@ audio{width:100%;margin-top:20px}
     <button class="rb" id="nx" aria-label="Next song"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M5 5v14l10-7zM17 5h2.5v14H17z"/></svg></button>
   </div>
   <audio id="au" controls hidden></audio>
+  <div id="scw" hidden></div>
+  <div id="scr" aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"></div>
   <div class="bar" aria-hidden="true"><i id="pb"></i></div>
   <div class="hint" id="hn"></div>
 </div></header>
@@ -94,7 +98,7 @@ textarea{min-height:150px;resize:vertical}
     <label class="sw"><input type="checkbox" id="spr"> Keep the same artist from playing twice in a row</label>
     <h3>Open songs in</h3>
     <select id="svc" aria-label="Music app for songs without a link">
-      <option value="spotify">Spotify</option><option value="ytm">YouTube Music</option><option value="apple">Apple Music</option><option value="yt">YouTube</option>
+      <option value="soundcloud">SoundCloud</option><option value="spotify">Spotify</option><option value="ytm">YouTube Music</option><option value="apple">Apple Music</option><option value="yt">YouTube</option>
     </select>
     <p class="mut">Used for songs you added by name. Songs added as links open where the link points.</p>
     <div class="row">
@@ -127,12 +131,14 @@ ul.pls b{overflow-wrap:anywhere}
       <input type="text" id="nm" placeholder="Playlist name" aria-label="Playlist name" autocomplete="off">
       <div style="height:10px"></div>
       <textarea id="tx" aria-label="Songs to add" placeholder="Paste songs, one per line:
+https://soundcloud.com/artist/sets/playlist
+https://on.soundcloud.com/…
 https://open.spotify.com/track/…
 https://music.youtube.com/watch?v=…
 Frank Ocean - Pink + White
 SZA - Good Days"></textarea>
       <div class="row">
-        <button type="submit" class="pri">Add songs</button>
+        <button type="submit" class="pri" id="afb">Add songs</button>
         <label class="file">Import a playlist file<input type="file" id="csv" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
         <label class="file">Add audio files<input type="file" id="aud" accept="audio/*" multiple></label>
       </div>
@@ -150,6 +156,7 @@ SZA - Good Days"></textarea>
 <section><div class="w">
   <h2>Getting your playlists in</h2>
   <div class="how">
+    <div><h3>SoundCloud</h3><p>In the SoundCloud app, open a playlist or song, tap Share › Copy link, and paste it here. A playlist link brings in every song in it. SoundCloud songs play right here and go to the next one by themselves. Likes can't be pulled in directly, so add them to a playlist first.</p></div>
     <div><h3>Spotify</h3><p>On a computer, open the playlist, click one song, press Ctrl+A then Ctrl+C, and paste here. That gives song links. For song names too, save the playlist as a CSV with a tool like Exportify or TuneMyMusic and import the file.</p></div>
     <div><h3>Apple Music / iTunes</h3><p>On a computer, select the playlist, then File › Library › Export Playlist. Import the .txt file it saves.</p></div>
     <div><h3>YouTube & YouTube Music</h3><p>Copy each song's share link and paste them one per line, or type "Artist - Song" lines.</p></div>
@@ -168,6 +175,7 @@ SZA - Good Days"></textarea>
 </style>
 <div id="ms" role="status" hidden></div>
 
+<script src="https://w.soundcloud.com/player/api.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -178,12 +186,61 @@ const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(Math.imul(h,33)^s.charCo
 const safeJSON=(s,d)=>{try{return (JSON.parse(s)||d)}catch(e){return d}};
 const SAMPLE=[['Digital Love','Daft Punk'],['Pink + White','Frank Ocean'],['Good Days','SZA'],['The Less I Know the Better','Tame Impala'],['Money Trees','Kendrick Lamar'],['Dreams','Fleetwood Mac'],['Ms. Jackson','Outkast'],['Dark Red','Steve Lacy'],['On & On','Erykah Badu'],['Reptilia','The Strokes'],['Redbone','Childish Gambino'],['Chamber of Reflection','Mac DeMarco']];
 const NAMES={spotify:'Spotify',youtube:'YouTube',apple:'Apple Music',soundcloud:'SoundCloud',file:'Audio file',link:'Link'};
-const SVC={spotify:['Spotify',q=>'https://open.spotify.com/search/'+encodeURIComponent(q)],ytm:['YouTube Music',q=>'https://music.youtube.com/search?q='+encodeURIComponent(q)],apple:['Apple Music',q=>'https://music.apple.com/us/search?term='+encodeURIComponent(q)],yt:['YouTube',q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q)]};
+const SVC={soundcloud:['SoundCloud',q=>'https://soundcloud.com/search/sounds?q='+encodeURIComponent(q)],spotify:['Spotify',q=>'https://open.spotify.com/search/'+encodeURIComponent(q)],ytm:['YouTube Music',q=>'https://music.youtube.com/search?q='+encodeURIComponent(q)],apple:['Apple Music',q=>'https://music.apple.com/us/search?term='+encodeURIComponent(q)],yt:['YouTube',q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q)]};
 const src=u=>!u?'':/^blob:/.test(u)?'file':/spotify\.com/.test(u)?'spotify':/youtu/.test(u)?'youtube':/apple\.com/.test(u)?'apple':/soundcloud/.test(u)?'soundcloud':'link';
 
-let P=[],S={cycle:[],pos:0,round:1},pref={svc:'spotify',spread:true},LIB=new Map(),col=null;
+let P=[],S={cycle:[],pos:0,round:1},pref={svc:'soundcloud',spread:true},LIB=new Map(),col=null;
 const au=$('au'),go=$('go');
 
+/* ---------- SoundCloud ---------- */
+const isSCList=u=>/on\.soundcloud\.com|soundcloud\.com\/[^\/?#]+\/(sets|likes)|soundcloud\.com\/[^\/?#]+\/?([?#]|$)/.test(u||'');
+const scOK=()=>!!(window.SC&&window.SC.Widget);
+const embed=(u,a)=>'https://w.soundcloud.com/player/?url='+encodeURIComponent(u)+'&auto_play='+(a?'true':'false')+'&visual=false&show_comments=false&hide_related=true&show_reposts=false&show_teaser=false&color=%231d3bff';
+let pw=null,pwUrl='';
+function scPlay(u,auto){
+  if(!scOK()||!u)return false;
+  $('scw').hidden=false;
+  if(pwUrl===u){if(auto&&pw)pw.play();return true}
+  pwUrl=u;
+  if(!pw){
+    const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='SoundCloud player';f.src=embed(u,auto);$('scw').appendChild(f);
+    pw=SC.Widget(f);
+    pw.bind(SC.Widget.Events.FINISH,()=>next(true));
+    pw.bind(SC.Widget.Events.PLAY,fillMeta);
+  }else pw.load(u,{auto_play:!!auto,show_artwork:true,show_comments:false,callback:()=>{if(auto)pw.play()}});
+  return true;
+}
+function fillMeta(){
+  pw.getCurrentSound(snd=>{
+    const cur=LIB.get(S.cycle[S.pos]);if(!snd||!cur||cur.u!==pwUrl)return;
+    const t=snd.title,a=(snd.user&&snd.user.username)||'';if(!t||(t===cur.t&&a===cur.a))return;
+    cur.t=t;cur.a=a;
+    for(const p of P){let ch=false;for(const x of p.songs)if(x[2]===pwUrl){x[0]=t;x[1]=a;ch=true}if(ch)savePl(p)}
+    $('tt').textContent=t;$('ar').textContent=a;
+  });
+}
+function resolveSC(url){
+  return new Promise(res=>{
+    if(!scOK())return res(null);
+    let done=false;const f=document.createElement('iframe');
+    const fin=v=>{if(done)return;done=true;setTimeout(()=>f.remove(),0);res(v)};
+    setTimeout(()=>fin(null),30000);
+    f.src=embed(url,false);$('scr').appendChild(f);
+    const w=SC.Widget(f);
+    w.bind(SC.Widget.Events.ERROR,()=>fin(null));
+    w.bind(SC.Widget.Events.READY,()=>{
+      let n=0;
+      const poll=()=>w.getSounds(ss=>{
+        ss=(ss||[]).filter(Boolean);
+        if(!ss.length&&++n<6)return setTimeout(poll,1500);
+        const full=ss.every(x=>x.title);
+        if(!full&&++n<14)return setTimeout(poll,1500);
+        fin(ss.map(x=>x.title?[x.title,(x.user&&x.user.username)||'',x.permalink_url||'https://api.soundcloud.com/tracks/'+x.id]:x.id?['SoundCloud track '+x.id,'','https://api.soundcloud.com/tracks/'+x.id]:null).filter(Boolean));
+      });
+      poll();
+    });
+  });
+}
 /* ---------- storage ---------- */
 const LS='trueshuffle-v1';
 const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({P:P.filter(p=>!p.tmp),S,pref}))}catch(e){}};
@@ -214,6 +271,7 @@ function prev(){if(S.pos>0){S.pos--;save();draw(true)}}
 /* ---------- drawing ---------- */
 function draw(auto){
   const n=S.cycle.length,s=LIB.get(S.cycle[S.pos]);
+  if(!s||s.s!=='soundcloud'){$('scw').hidden=true;if(pw)try{pw.pause()}catch(e){}}
   $('pv').disabled=!s||S.pos===0;$('nx').disabled=!s;
   if(!s){$('tt').textContent='Add a playlist to start';$('ar').textContent='Paste songs or import a playlist below.';$('mt').textContent='';go.hidden=true;au.hidden=true;au.pause();$('pb').style.width='0';$('hn').textContent=''}
   else{
@@ -228,6 +286,9 @@ function draw(auto){
       if(auto)au.play().catch(()=>{});
       $('gol').textContent=au.paused&&!auto?'Play':'Pause';
       $('hn').textContent=lt+' Audio files play here and move on by themselves.';
+    }else if(s.s==='soundcloud'&&scPlay(s.u,auto)){
+      au.pause();au.hidden=true;go.href=s.u;$('gol').textContent='Open in SoundCloud';
+      $('hn').textContent=lt+' Plays here and moves to the next song by itself. If it doesn\'t start, tap play in the player.';
     }else{
       au.pause();au.hidden=true;
       go.href=s.u||SVC[pref.svc][1]((s.a?s.a+' ':'')+s.t);
@@ -243,7 +304,7 @@ function draw(auto){
 }
 let mT=0;
 function msg(t){const m=$('ms');m.textContent=t;m.hidden=false;clearTimeout(mT);mT=setTimeout(()=>m.hidden=true,3500)}
-function setPrefUI(){$('spr').checked=!!pref.spread;$('svc').value=pref.svc in SVC?pref.svc:'spotify'}
+function setPrefUI(){$('spr').checked=!!pref.spread;$('svc').value=pref.svc in SVC?pref.svc:'soundcloud'}
 
 /* ---------- parsing ---------- */
 function table(text,d){const rows=[];let row=[],f='',qt=false;for(let i=0;i<text.length;i++){const c=text[i];if(qt){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else qt=false}else f+=c}else if(c==='"'&&!f)qt=true;else if(c===d){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
@@ -255,9 +316,11 @@ function lineSong(l,i){
   if(m){u=m[0].replace(/^http:/,'https:');l=l.replace(m[0],'').replace(/^[\s\-–—|:,]+|[\s\-–—|:,]+$/g,'')}
   t=l;const sp=l.split(/\s+[-–—]\s+/);
   if(sp.length>=2){a=sp[0];t=sp.slice(1).join(' - ')}else{const b=l.match(/^(.+?)\s+by\s+(.+)$/i);if(b){t=b[1];a=b[2]}}
+  if(!t.trim()&&src(u)==='soundcloud'){const m2=u.match(/soundcloud\.com\/([^\/?#]+)\/([^\/?#]+)/);if(m2&&!/^(sets|likes|tracks|reposts|albums)$/.test(m2[2])){t=deslug(m2[2]);a=deslug(m2[1])}}
   if(!t.trim()){if(!u)return null;t=`${NAMES[src(u)]==='Link'?'Song':NAMES[src(u)]+' song'} ${i}`}
   return [t.trim(),a.trim(),u];
 }
+const deslug=s=>{try{s=decodeURIComponent(s)}catch(e){}return s.replace(/[-_]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).trim()};
 function parse(text){
   text=text.replace(/^\uFEFF/,'');const first=(text.split(/\r\n|\r|\n/).find(l=>l.trim())||'');if(!first)return [];
   const d=first.includes('\t')?'\t':',',rows=table(text,d),head=(rows[0]||[]).map(h=>h.trim().toLowerCase());
@@ -293,9 +356,15 @@ $('cp').addEventListener('click',()=>{
   const show=()=>{const o=$('cpo');o.value=t;o.hidden=false;o.focus();o.select()};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>msg(`Copied ${ids.length} songs in shuffled order.`),show);else show();
 });
-$('af').addEventListener('submit',e=>{
-  e.preventDefault();const songs=parse($('tx').value);
+$('af').addEventListener('submit',async e=>{
+  e.preventDefault();let songs=parse($('tx').value);
   if(!songs.length){msg('No songs found. Paste links or "Artist - Song" lines, one per line.');return}
+  const need=songs.filter(x=>isSCList(x[2])).length;
+  if(need){
+    const b=$('afb');b.disabled=true;const out=[];let i=0;
+    for(const x of songs){if(!isSCList(x[2])){out.push(x);continue}msg(`Reading SoundCloud link ${++i} of ${need}…`);const r=await resolveSC(x[2]);if(r&&r.length)out.push(...r);else out.push(x)}
+    b.disabled=false;songs=out;
+  }
   addPl($('nm').value.trim()||'Playlist '+(P.filter(p=>!p.tmp).length+1),songs);$('tx').value='';$('nm').value='';
 });
 $('csv').addEventListener('change',async e=>{
