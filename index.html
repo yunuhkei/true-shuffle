@@ -197,6 +197,15 @@ const isSCList=u=>/on\.soundcloud\.com|soundcloud\.com\/[^\/?#]+\/(sets|likes)|s
 const scOK=()=>!!(window.SC&&window.SC.Widget);
 const embed=(u,a)=>'https://w.soundcloud.com/player/?url='+encodeURIComponent(u)+'&auto_play='+(a?'true':'false')+'&visual=false&show_comments=false&hide_related=true&show_reposts=false&show_teaser=false&color=%231d3bff';
 let pw=null,pwUrl='';
+const path=u=>String(u||'').toLowerCase().replace(/^https?:\/\/(www\.|m\.)?/,'').replace(/[?#].*$/,'').replace(/\/+$/,'');
+/* true when the sound in the player is the song we asked for, not an ad */
+function isTarget(snd){
+  if(snd.kind&&snd.kind!=='track')return false;
+  const t=path(pwUrl),m=t.match(/^api\.soundcloud\.com\/tracks\/(\d+)/);
+  if(m)return String(snd.id)===m[1];
+  if(/^soundcloud\.com\//.test(t)&&snd.permalink_url)return path(snd.permalink_url)===t;
+  return !!snd.user;
+}
 function scPlay(u,auto){
   if(!scOK()||!u)return false;
   $('scw').hidden=false;
@@ -205,14 +214,14 @@ function scPlay(u,auto){
   if(!pw){
     const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='SoundCloud player';f.src=embed(u,auto);$('scw').appendChild(f);
     pw=SC.Widget(f);
-    pw.bind(SC.Widget.Events.FINISH,()=>next(true));
+    pw.bind(SC.Widget.Events.FINISH,()=>pw.getCurrentSound(snd=>{if(!snd||isTarget(snd))next(true)}));
     pw.bind(SC.Widget.Events.PLAY,fillMeta);
   }else pw.load(u,{auto_play:!!auto,show_artwork:true,show_comments:false,callback:()=>{if(auto)pw.play()}});
   return true;
 }
 function fillMeta(){
   pw.getCurrentSound(snd=>{
-    const cur=LIB.get(S.cycle[S.pos]);if(!snd||!cur||cur.u!==pwUrl)return;
+    const cur=LIB.get(S.cycle[S.pos]);if(!snd||!cur||cur.u!==pwUrl||!isTarget(snd))return;
     const t=snd.title,a=(snd.user&&snd.user.username)||'';if(!t||(t===cur.t&&a===cur.a))return;
     cur.t=t;cur.a=a;
     for(const p of P){let ch=false;for(const x of p.songs)if(x[2]===pwUrl){x[0]=t;x[1]=a;ch=true}if(ch)savePl(p)}
