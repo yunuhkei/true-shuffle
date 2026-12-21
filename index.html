@@ -81,6 +81,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--band);flex:none}
 select,input[type=text],textarea{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;width:100%}
 select{min-height:44px}
 textarea{min-height:150px;resize:vertical}
+input[type=range]{flex:1;accent-color:var(--band);min-height:44px}
+#vbl{min-width:3.5em;text-align:right}
 .mut{color:var(--mut);font-size:14px}
 .pri{background:var(--band);color:#fff;border-color:transparent}
 .more{color:var(--mut);font-size:14px;padding-top:10px}
@@ -96,6 +98,9 @@ textarea{min-height:150px;resize:vertical}
   <div>
     <h2>Shuffle settings</h2>
     <label class="sw"><input type="checkbox" id="spr"> Keep the same artist from playing twice in a row</label>
+    <h3>Volume boost</h3>
+    <div class="row"><input type="range" id="vb" min="100" max="300" step="10" value="100" aria-label="Volume boost for audio files"><b id="vbl">100%</b></div>
+    <p class="mut">Makes your audio files up to 3 times louder, with a limiter so they don't crackle. Boosted songs can pause when your screen locks. SoundCloud songs stay at SoundCloud's own volume.</p>
     <h3>Open songs in</h3>
     <select id="svc" aria-label="Music app for songs without a link">
       <option value="soundcloud">SoundCloud</option><option value="spotify">Spotify</option><option value="ytm">YouTube Music</option><option value="apple">Apple Music</option><option value="yt">YouTube</option>
@@ -313,7 +318,7 @@ function draw(auto){
 }
 let mT=0;
 function msg(t){const m=$('ms');m.textContent=t;m.hidden=false;clearTimeout(mT);mT=setTimeout(()=>m.hidden=true,3500)}
-function setPrefUI(){$('spr').checked=!!pref.spread;$('svc').value=pref.svc in SVC?pref.svc:'soundcloud'}
+function setPrefUI(){$('vb').value=pref.boost||100;$('vbl').textContent=(pref.boost||100)+'%';$('spr').checked=!!pref.spread;$('svc').value=pref.svc in SVC?pref.svc:'soundcloud'}
 
 /* ---------- parsing ---------- */
 function table(text,d){const rows=[];let row=[],f='',qt=false;for(let i=0;i<text.length;i++){const c=text[i];if(qt){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else qt=false}else f+=c}else if(c==='"'&&!f)qt=true;else if(c===d){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
@@ -349,11 +354,30 @@ function addPl(name,songs){
   P.push(p);savePl(p);rebuild();draw();msg(`Added ${songs.length} song${songs.length===1?'':'s'} to “${name}”.`);
 }
 
+/* ---------- volume boost (audio files) ---------- */
+let actx=null,gn=null,cmp=null;
+function boost(){
+  const b=(pref.boost||100)/100;
+  if(!actx){
+    if(b<=1)return;
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    try{
+      actx=new AC();const s=actx.createMediaElementSource(au);
+      gn=actx.createGain();cmp=actx.createDynamicsCompressor();
+      cmp.knee.value=6;cmp.ratio.value=12;cmp.attack.value=0.003;cmp.release.value=0.25;
+      s.connect(gn);gn.connect(cmp);cmp.connect(actx.destination);
+    }catch(e){actx=null;return}
+  }
+  gn.gain.value=b;cmp.threshold.value=b>1?-12:0;
+  if(actx.state==='suspended')actx.resume().catch(()=>{});
+}
+$('vb').addEventListener('input',e=>{pref.boost=+e.target.value;$('vbl').textContent=pref.boost+'%';boost();save()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&actx.state!=='running')actx.resume().catch(()=>{})});
 /* ---------- events ---------- */
-$('nx').addEventListener('click',()=>next(true));
-$('pv').addEventListener('click',prev);
-go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file'){e.preventDefault();if(au.paused)au.play().catch(()=>{});else au.pause()}});
-au.addEventListener('play',()=>$('gol').textContent='Pause');
+$('nx').addEventListener('click',()=>{boost();next(true)});
+$('pv').addEventListener('click',()=>{boost();prev()});
+go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file'){e.preventDefault();boost();if(au.paused)au.play().catch(()=>{});else au.pause()}});
+au.addEventListener('play',()=>{$('gol').textContent='Pause';boost()});
 au.addEventListener('pause',()=>$('gol').textContent='Play');
 au.addEventListener('ended',()=>next(true));
 $('spr').addEventListener('change',e=>{pref.spread=e.target.checked;rebuild();draw()});
