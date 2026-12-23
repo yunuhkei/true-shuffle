@@ -246,7 +246,7 @@ function loadW(u,auto,cb){
     pw=SC.Widget(f);readyCb=cb;bindW();return;
   }
   readyCb=null;const t=tokOf(u);
-  pw.load(t?t.base:u,Object.assign({auto_play:!!auto,show_artwork:true,show_comments:false,hide_related:true,visual:false,callback:cb},t?{secret_token:t.tok}:{}));
+  pw.load(t?t.base+'?secret_token='+t.tok:u,{auto_play:!!auto,show_artwork:true,show_comments:false,hide_related:true,visual:false,callback:cb});
 }
 function getIds(cb){let n=0;const p=()=>pw.getSounds(ss=>{ss=ss||[];if((!ss.length||ss.some(x=>!x||!x.id))&&++n<12)return setTimeout(p,800);cb(ss.map(x=>x&&x.id?String(x.id):''))});p()}
 function trackPlay(s,auto){
@@ -444,7 +444,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-23a';
+const APP_V='2026-12-23b';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
