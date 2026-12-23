@@ -63,7 +63,7 @@ audio{width:100%;margin-top:20px}
   <div id="ar"></div>
   <div class="ctl">
     <button class="rb" id="pv" aria-label="Previous song"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M19 5v14L9 12zM4.5 5H7v14H4.5z"/></svg></button>
-    <a class="pl" id="go" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><span id="gol">Play</span></a>
+    <a class="pl" id="go" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path id="goi" d="M7 4v16l13-8z"/></svg><span id="gol">Play</span></a>
     <button class="rb" id="nx" aria-label="Next song"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M5 5v14l10-7zM17 5h2.5v14H17z"/></svg></button>
   </div>
   <audio id="au" hidden></audio>
@@ -382,7 +382,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-22i';
+const APP_V='2026-12-22j';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -394,6 +394,7 @@ function checkUpdate(first){
 checkUpdate(true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate(false)});
 setInterval(()=>checkUpdate(false),30*60*1000);
+new MutationObserver(()=>{$('goi').setAttribute('d',$('gol').textContent==='Pause'?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4v16l13-8z')}).observe($('gol'),{childList:true,characterData:true,subtree:true});
 /* ---------- song position slider ---------- */
 const curSong=()=>LIB.get(S.cycle[S.pos]);
 $('sk').addEventListener('input',()=>{drag=true;const s=curSong(),r=$('sk').value/1000,d=s&&s.s==='file'?(au.duration||0)*1000:scDur;$('tc').textContent=fmt(r*d)});
