@@ -310,7 +310,7 @@ function bindW(){
     }
     scOn=true;clearTimeout(scT);$('scw').classList.remove('show');$('gol').textContent='Pause';
     adOn=false;lastAt=0;
-    keepOn();msState(true);if(isTarget(snd)){const art=snd.artwork_url||(snd.user&&snd.user.avatar_url)||'';updMS(art);setArt(art);keepArt(art)}
+    keepOn();msState(true);if(isTarget(snd)){const art=snd.artwork_url||(snd.user&&snd.user.avatar_url)||'';curArt=art;updMS(art);setArt(art);keepArt(art);reassert(id)}
     pw.getDuration(d=>{scDur=d||0});fillMeta();
   }));
   pw.bind(E.PLAY_PROGRESS,e=>{
@@ -540,7 +540,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-23h';
+const APP_V='2026-12-23i';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -587,8 +587,16 @@ const keep=$('keep');
 {const rate=8000,n=rate*10,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
  for(let i=0;i<n;i++)v.setUint8(44+i,128);keep.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-let keepT=0,posAt=0;
+let keepT=0,posAt=0,curArt='';
 function keepOn(){clearTimeout(keepT);const s=LIB.get(S.cycle[S.pos]);if(!s||s.s!=='soundcloud')return;if(keep.paused)keep.play().then(()=>dbg('lock screen: True Shuffle took over'),()=>dbg('lock screen: takeover blocked'))}
+/* every new SoundCloud song grabs the lock screen back, so take it again */
+let keepFor='';
+function reassert(id){
+  if(id===keepFor)return;keepFor=id;
+  const s=LIB.get(S.cycle[S.pos]);if(!s||s.s!=='soundcloud')return;
+  try{keep.pause()}catch(e){}
+  setTimeout(()=>{keep.play().then(()=>{dbg('lock screen: taken back');updMS(curArt);msState(true)},()=>dbg('lock screen: take back blocked'))},250);
+}
 function keepOff(later){clearTimeout(keepT);if(later)keepT=setTimeout(()=>{if(!scOn)keep.pause()},2500);else keep.pause()}
 function posState(pos){const now=Date.now();if(!MS||!MS.setPositionState||!scDur||now-posAt<2000)return;posAt=now;try{MS.setPositionState({duration:scDur/1000,playbackRate:1,position:Math.min(pos,scDur)/1000})}catch(e){}}
 /* ---------- tabs ---------- */
