@@ -339,6 +339,7 @@ function mix(ids,avoid){const a=shuf(ids.slice());if(avoid&&a.length>1&&a[0]===a
 function rebuild(fresh){
   LIB=lib();const ids=[...LIB.keys()];
   if(fresh||!S.cycle||!S.cycle.length){S={cycle:mix(ids),pos:0,round:fresh?1:(S.round||1)};return save()}
+  if(S.cycle.length===ids.length&&S.cycle.every(i=>LIB.has(i))){save();return} // same songs: keep the order
   const played=S.cycle.slice(0,S.pos+1).filter(i=>LIB.has(i)),ps=new Set(played),rest=mix(ids.filter(i=>!ps.has(i)));
   if(!played.length){S.cycle=rest;S.pos=0}else{S.cycle=played.concat(rest);S.pos=played.length-1}
   save();
@@ -444,7 +445,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-23b';
+const APP_V='2026-12-23c';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
