@@ -445,7 +445,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-23c';
+const APP_V='2026-12-23d';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -490,7 +490,7 @@ go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);
 au.addEventListener('play',()=>{$('gol').textContent='Pause';boost()});
 au.addEventListener('pause',()=>$('gol').textContent='Play');
 au.addEventListener('ended',()=>next(true));
-$('spr').addEventListener('change',e=>{pref.spread=e.target.checked;rebuild();draw()});
+$('spr').addEventListener('change',e=>{pref.spread=e.target.checked;rebuild(true);draw()});
 $('svc').addEventListener('change',e=>{pref.svc=e.target.value;save();draw()});
 $('rs').addEventListener('click',()=>{rebuild(true);draw();msg('Shuffled everything into a new order.')});
 $('cp').addEventListener('click',()=>{
