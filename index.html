@@ -312,7 +312,8 @@ function fixUrl(u,spot){let m;if((m=u.match(/^spotify:track:([A-Za-z0-9]+)/)))re
 function lineSong(l,i){
   l=l.trim().replace(/^\d{1,4}[.)]\s+/,'');if(!l||l.startsWith('#'))return null;
   let u='',a='',t;const m=l.match(/https?:\/\/\S+/);
-  if(m){u=m[0].replace(/^http:/,'https:');l=l.replace(m[0],'').replace(/^[\s\-–—|:,]+|[\s\-–—|:,]+$/g,'')}
+  if(m){u=m[0].replace(/^http:/,'https:');l=l.replace(m[0],'').replace(/^[\s\-–—|:,]+|[\s\-–—|:,]+$/g,'');if(/soundcloud/i.test(u)&&/soundcloud|listen to/i.test(l))l=''}
+  else if(/#soundcloud|on soundcloud|^listen to /i.test(l))return null;
   t=l;const sp=l.split(/\s+[-–—]\s+/);
   if(sp.length>=2){a=sp[0];t=sp.slice(1).join(' - ')}else{const b=l.match(/^(.+?)\s+by\s+(.+)$/i);if(b){t=b[1];a=b[2]}}
   if(!t.trim()&&src(u)==='soundcloud'){const m2=u.match(/soundcloud\.com\/([^\/?#]+)\/([^\/?#]+)/);if(m2&&!/^(sets|likes|tracks|reposts|albums)$/.test(m2[2])){t=deslug(m2[2]);a=deslug(m2[1])}}
@@ -362,7 +363,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-22c';
+const APP_V='2026-12-22d';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
