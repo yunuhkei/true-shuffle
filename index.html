@@ -191,36 +191,96 @@ const isSCList=u=>/on\.soundcloud\.com|soundcloud\.com\/[^\/?#]+\/(sets|likes)|s
 const scOK=()=>!!(window.SC&&window.SC.Widget);
 const embed=(u,a)=>{const m=String(u).replace(/[?#].*$/,'').match(/^(.*)\/(s-[A-Za-z0-9]+)\/?$/);return 'https://w.soundcloud.com/player/?url='+encodeURIComponent(m?m[1]:u)+(m?'&secret_token='+m[2]:'')+'&auto_play='+(a?'true':'false')+'&visual=false&show_comments=false&hide_related=true&show_reposts=false&show_teaser=false&color=%231d3bff'};
 let pw=null,pwUrl='',scOn=false,scT=0,scDur=0,drag=false;
+/* playlist mode: SoundCloud's player holds a whole playlist, so it can move on by itself
+   even with the phone locked; True Shuffle then forces it onto the right song */
+let pwMode='',pwPl='',plIds=[],wantId='',curId='',pendIdx=-1,readyCb=null;
 /* if SoundCloud's player can't start by itself (some iPhones need one tap inside it), show it */
 function watchStart(){clearTimeout(scT);scT=setTimeout(()=>{if(!scOn){$('scw').classList.add('show');msg('Tap play in the SoundCloud player once to get it going.')}},3500)}
 const fmt=ms=>{ms=Math.max(0,ms||0);const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function setSeek(rel,pos,dur){if(drag)return;$('sk').value=Math.round(Math.min(1,Math.max(0,rel))*1000);$('tc').textContent=fmt(pos);$('td').textContent=fmt(dur)}
 const path=u=>String(u||'').toLowerCase().replace(/^https?:\/\/(www\.|m\.)?/,'').replace(/[?#].*$/,'').replace(/\/+$/,'');
+const tokOf=u=>{const m=String(u).replace(/[?#].*$/,'').match(/^(.*)\/(s-[A-Za-z0-9]+)\/?$/);return m?{base:m[1],tok:m[2]}:null};
 /* true when the sound in the player is the song we asked for, not an ad */
 function isTarget(snd){
   if(snd.kind&&snd.kind!=='track')return false;
+  if(wantId)return String(snd.id)===wantId;
   const t=path(pwUrl),m=t.match(/^api\.soundcloud\.com\/tracks\/(\d+)/);
   if(m)return String(snd.id)===m[1];
   if(/^soundcloud\.com\//.test(t)&&snd.permalink_url){const a=t.replace(/\/s-[^\/]+$/,''),b=path(snd.permalink_url).replace(/\/s-[^\/]+$/,'');return a===b}
   return !!snd.user;
 }
-function scPlay(u,auto){
-  if(!scOK()||!u)return false;
-  $('scw').hidden=false;
-  if(pwUrl===u){if(auto&&pw){pw.play();watchStart()}return true}
-  pwUrl=u;scDur=0;setSeek(0,0,0);
+let skipAt=0;
+function startSkip(i){pendIdx=-1;skipAt=Date.now();pw.skip(i);watchStart()}
+function bindW(){
+  const E=SC.Widget.Events;
+  pw.bind(E.READY,()=>{const c=readyCb;readyCb=null;if(c)c()});
+  pw.bind(E.PLAY,()=>pw.getCurrentSound(snd=>{
+    if(!snd)return;
+    if(snd.kind&&snd.kind!=='track'){scOn=true;clearTimeout(scT);$('gol').textContent='Pause';return} // an ad
+    const id=String(snd.id);curId=id;
+    if(pwMode==='pl'&&wantId&&id!==wantId){
+      if(Date.now()-skipAt<4000)return; // still landing on the song we just picked
+      // SoundCloud moved on by itself (song ended, or lock-screen skip): force the True Shuffle song
+      const ci=plIds.indexOf(id),wi=plIds.indexOf(wantId);
+      if(ci>=0&&wi>=0&&ci===wi-1){if(S.pos>0)prev();else startSkip(wi)}
+      else next(true);
+      return;
+    }
+    scOn=true;clearTimeout(scT);$('scw').classList.remove('show');$('gol').textContent='Pause';
+    msState(true);if(isTarget(snd))updMS(snd.artwork_url);
+    pw.getDuration(d=>{scDur=d||0});fillMeta();
+  }));
+  pw.bind(E.PLAY_PROGRESS,e=>{if(drag||!e)return;if(!scDur)pw.getDuration(d=>{scDur=d||0});setSeek(e.relativePosition||0,e.currentPosition||0,scDur)});
+  pw.bind(E.PAUSE,()=>{msState(false);scOn=false;$('gol').textContent='Play'});
+  pw.bind(E.FINISH,()=>{scOn=false;$('gol').textContent='Play';
+    pw.getCurrentSound(snd=>{
+      if(snd&&snd.kind&&snd.kind!=='track')return;
+      if(pwMode==='pl')pw.getCurrentSoundIndex(ci=>{if(ci>=plIds.length-1)next(true)}); // last song of the playlist: SoundCloud stops here
+      else if(!snd||isTarget(snd))next(true);
+    });
+  });
+}
+function loadW(u,auto,cb){
   if(!pw){
     const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='SoundCloud player';f.src=embed(u,auto);$('scw').appendChild(f);
-    pw=SC.Widget(f);
-    pw.bind(SC.Widget.Events.FINISH,()=>{scOn=false;$('gol').textContent='Play'});
-    pw.bind(SC.Widget.Events.FINISH,()=>pw.getCurrentSound(snd=>{if(!snd||isTarget(snd))next(true)}));
-    pw.bind(SC.Widget.Events.PLAY,()=>{msState(true);pw.getCurrentSound(snd=>{if(snd&&isTarget(snd))updMS(snd.artwork_url)});scOn=true;clearTimeout(scT);$('scw').classList.remove('show');$('gol').textContent='Pause';pw.getDuration(d=>{scDur=d||0});fillMeta()});
-    pw.bind(SC.Widget.Events.PLAY_PROGRESS,e=>{if(drag||!e)return;if(!scDur)pw.getDuration(d=>{scDur=d||0});setSeek(e.relativePosition||0,e.currentPosition||0,scDur)});
-    pw.bind(SC.Widget.Events.PAUSE,()=>{msState(false);scOn=false;$('gol').textContent='Play'});
-  }else pw.load(u,{auto_play:!!auto,show_artwork:true,show_comments:false,callback:()=>{if(auto)pw.play()}});
+    pw=SC.Widget(f);readyCb=cb;bindW();return;
+  }
+  readyCb=null;const t=tokOf(u);
+  pw.load(t?t.base:u,Object.assign({auto_play:!!auto,show_artwork:true,show_comments:false,hide_related:true,visual:false,callback:cb},t?{secret_token:t.tok}:{}));
+}
+function getIds(cb){let n=0;const p=()=>pw.getSounds(ss=>{ss=ss||[];if((!ss.length||ss.some(x=>!x||!x.id))&&++n<12)return setTimeout(p,800);cb(ss.map(x=>x&&x.id?String(x.id):''))});p()}
+function trackPlay(s,auto){
+  wantId='';
+  if(pwMode==='tr'&&pwUrl===s.u){if(auto){pw.play();watchStart()}return}
+  pwMode='tr';pwPl='';plIds=[];pwUrl=s.u;scDur=0;setSeek(0,0,0);
+  loadW(s.u,auto,()=>{if(auto)pw.play()});
+  if(auto)watchStart();
+}
+function scPlay(s,auto){
+  if(!scOK()||!s||!s.u)return false;
+  $('scw').hidden=false;pwUrl=s.u;
+  if(!(s.pl&&s.sid)){trackPlay(s,auto);return true}
+  wantId=s.sid;
+  if(pwMode==='pl'&&pwPl===s.pl&&plIds.length){
+    const i=plIds.indexOf(wantId);
+    if(i>=0){
+      if(curId===wantId){pendIdx=-1;if(auto&&!scOn){pw.play();watchStart()}}
+      else if(auto)startSkip(i);else pendIdx=i;
+      return true;
+    }
+  }
+  pwMode='pl';pwPl=s.pl;plIds=[];curId='';scDur=0;setSeek(0,0,0);
+  loadW(s.pl,false,()=>getIds(ids=>{
+    if(pwPl!==s.pl)return;
+    plIds=ids;const i=ids.indexOf(wantId);
+    if(i<0){pwMode='';trackPlay(s,auto);return}
+    if(auto)startSkip(i);else pendIdx=i;
+  }));
   if(auto)watchStart();
   return true;
 }
+/* play button / lock screen play: start the waiting song if there is one */
+function scResume(){if(pendIdx>=0)startSkip(pendIdx);else{pw.play();watchStart()}}
 function fillMeta(){
   pw.getCurrentSound(snd=>{
     const cur=LIB.get(S.cycle[S.pos]);if(!snd||!cur||cur.u!==pwUrl||!isTarget(snd))return;
@@ -252,7 +312,8 @@ function resolveSC(url){
         if(!ss.length&&++n<6)return setTimeout(poll,1500);
         const full=ss.every(x=>x.title);
         if(!full&&++n<14)return setTimeout(poll,1500);
-        fin(ss.map(x=>x.title?[x.title,(x.user&&x.user.username)||'',x.permalink_url||'https://api.soundcloud.com/tracks/'+x.id]:x.id?['SoundCloud track '+x.id,'','https://api.soundcloud.com/tracks/'+x.id]:null).filter(Boolean));
+        const pl=ss.length>1?url:'';
+        fin(ss.map(x=>x.title?[x.title,(x.user&&x.user.username)||'',x.permalink_url||'https://api.soundcloud.com/tracks/'+x.id,pl,x.id]:x.id?['SoundCloud track '+x.id,'','https://api.soundcloud.com/tracks/'+x.id,pl,x.id]:null).filter(Boolean));
       });
       poll();
     });
@@ -271,7 +332,7 @@ function save(){lsSave();if(!col||!real())return;clearTimeout(stT);stT=setTimeou
 const sync=t=>{$('sy').textContent=t};
 
 /* ---------- shuffle ---------- */
-function lib(){const m=new Map();for(const p of P)if(p.on)for(const [t,a,u] of p.songs){const id=hash(u||(a+'|'+t).toLowerCase());if(!m.has(id))m.set(id,{id,t,a,u,s:src(u)})}return m}
+function lib(){const m=new Map();for(const p of P)if(p.on)for(const [t,a,u,pl,sid] of p.songs){const id=hash(u||(a+'|'+t).toLowerCase());if(!m.has(id))m.set(id,{id,t,a,u,s:src(u),pl:pl||'',sid:sid?String(sid):''})}return m}
 const art=id=>((LIB.get(id)||{}).a||'').toLowerCase().trim();
 function spread(a){for(let i=1;i<a.length;i++){const p=art(a[i-1]);if(!p||art(a[i])!==p)continue;for(let j=i+1;j<a.length;j++)if(art(a[j])!==p){[a[i],a[j]]=[a[j],a[i]];break}}}
 function mix(ids,avoid){const a=shuf(ids.slice());if(avoid&&a.length>1&&a[0]===avoid){const j=1+rnd(a.length-1);[a[0],a[j]]=[a[j],a[0]]}if(pref.spread)spread(a);return a}
@@ -305,7 +366,7 @@ function draw(auto){
       if(auto)au.play().catch(()=>{});
       $('gol').textContent=au.paused&&!auto?'Play':'Pause';
       $('hn').textContent=lt;
-    }else if(s.s==='soundcloud'&&scPlay(s.u,auto)){
+    }else if(s.s==='soundcloud'&&scPlay(s,auto)){
       au.pause();au.hidden=true;go.removeAttribute('href');$('gol').textContent=scOn?'Pause':'Play';$('sco').href=s.u;$('sco').hidden=false;$('skw').hidden=false;
       $('hn').textContent=lt;
     }else{
@@ -383,7 +444,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-22k';
+const APP_V='2026-12-23a';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -410,7 +471,7 @@ if(MS){
   const H=(a,f)=>{try{MS.setActionHandler(a,f)}catch(e){}};
   H('nexttrack',()=>{boost();next(true)});
   H('previoustrack',()=>{boost();prev()});
-  H('play',()=>{const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.play().catch(()=>{});else if(pw)pw.play()});
+  H('play',()=>{const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.play().catch(()=>{});else if(pw)scResume()});
   H('pause',()=>{au.pause();if(pw)pw.pause()});
   H('seekto',e=>{if(!e||e.seekTime==null)return;const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.currentTime=e.seekTime;else if(pw)pw.seekTo(e.seekTime*1000)});
 }
@@ -424,7 +485,7 @@ au.addEventListener('timeupdate',()=>{if(au.duration)setSeek(au.currentTime/au.d
 $('nx').addEventListener('click',()=>{boost();next(true)});
 $('pv').addEventListener('click',()=>{boost();prev()});
 go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);
-  if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn)pw.pause();else{pw.play();watchStart()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(au.paused)au.play().catch(()=>{});else au.pause()}});
+  if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn)pw.pause();else scResume();return}if(s&&s.s==='file'){e.preventDefault();boost();if(au.paused)au.play().catch(()=>{});else au.pause()}});
 au.addEventListener('play',()=>{$('gol').textContent='Pause';boost()});
 au.addEventListener('pause',()=>$('gol').textContent='Play');
 au.addEventListener('ended',()=>next(true));
