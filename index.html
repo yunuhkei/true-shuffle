@@ -214,9 +214,9 @@ function scPlay(u,auto){
     pw=SC.Widget(f);
     pw.bind(SC.Widget.Events.FINISH,()=>{scOn=false;$('gol').textContent='Play'});
     pw.bind(SC.Widget.Events.FINISH,()=>pw.getCurrentSound(snd=>{if(!snd||isTarget(snd))next(true)}));
-    pw.bind(SC.Widget.Events.PLAY,()=>{scOn=true;clearTimeout(scT);$('scw').classList.remove('show');$('gol').textContent='Pause';pw.getDuration(d=>{scDur=d||0});fillMeta()});
+    pw.bind(SC.Widget.Events.PLAY,()=>{msState(true);pw.getCurrentSound(snd=>{if(snd&&isTarget(snd))updMS(snd.artwork_url)});scOn=true;clearTimeout(scT);$('scw').classList.remove('show');$('gol').textContent='Pause';pw.getDuration(d=>{scDur=d||0});fillMeta()});
     pw.bind(SC.Widget.Events.PLAY_PROGRESS,e=>{if(drag||!e)return;if(!scDur)pw.getDuration(d=>{scDur=d||0});setSeek(e.relativePosition||0,e.currentPosition||0,scDur)});
-    pw.bind(SC.Widget.Events.PAUSE,()=>{scOn=false;$('gol').textContent='Play'});
+    pw.bind(SC.Widget.Events.PAUSE,()=>{msState(false);scOn=false;$('gol').textContent='Play'});
   }else pw.load(u,{auto_play:!!auto,show_artwork:true,show_comments:false,callback:()=>{if(auto)pw.play()}});
   if(auto)watchStart();
   return true;
@@ -287,6 +287,7 @@ function prev(){if(S.pos>0){S.pos--;save();draw(true)}}
 
 /* ---------- drawing ---------- */
 function draw(auto){
+  setTimeout(()=>updMS(),0);
   const n=S.cycle.length,s=LIB.get(S.cycle[S.pos]);
   if(!s||(s.s!=='soundcloud'&&s.s!=='file'))$('skw').hidden=true;
   if(!s||s.s!=='soundcloud'){$('scw').hidden=true;$('sco').hidden=true;if(pw)try{pw.pause()}catch(e){}}
@@ -382,7 +383,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-22j';
+const APP_V='2026-12-22k';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -395,6 +396,25 @@ checkUpdate(true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate(false)});
 setInterval(()=>checkUpdate(false),30*60*1000);
 new MutationObserver(()=>{$('goi').setAttribute('d',$('gol').textContent==='Pause'?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4v16l13-8z')}).observe($('gol'),{childList:true,characterData:true,subtree:true});
+/* ---------- lock screen / Control Center controls ---------- */
+const MS=navigator.mediaSession;
+function updMS(art){
+  if(!MS)return;const s=LIB.get(S.cycle[S.pos]);
+  try{
+    const a=art?String(art).replace('-large.','-t500x500.'):'icon-512.png';
+    MS.metadata=s?new MediaMetadata({title:s.t,artist:s.a||'',album:'True Shuffle',artwork:[{src:a,sizes:'500x500',type:a.endsWith('.png')?'image/png':'image/jpeg'}]}):null;
+  }catch(e){}
+}
+const msState=p=>{try{if(MS)MS.playbackState=p?'playing':'paused'}catch(e){}};
+if(MS){
+  const H=(a,f)=>{try{MS.setActionHandler(a,f)}catch(e){}};
+  H('nexttrack',()=>{boost();next(true)});
+  H('previoustrack',()=>{boost();prev()});
+  H('play',()=>{const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.play().catch(()=>{});else if(pw)pw.play()});
+  H('pause',()=>{au.pause();if(pw)pw.pause()});
+  H('seekto',e=>{if(!e||e.seekTime==null)return;const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.currentTime=e.seekTime;else if(pw)pw.seekTo(e.seekTime*1000)});
+}
+au.addEventListener('play',()=>msState(true));au.addEventListener('pause',()=>msState(false));
 /* ---------- song position slider ---------- */
 const curSong=()=>LIB.get(S.cycle[S.pos]);
 $('sk').addEventListener('input',()=>{drag=true;const s=curSong(),r=$('sk').value/1000,d=s&&s.s==='file'?(au.duration||0)*1000:scDur;$('tc').textContent=fmt(r*d)});
