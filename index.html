@@ -218,10 +218,11 @@ function fillMeta(){
     $('tt').textContent=t;$('ar').textContent=a;
   });
 }
-const HELPER='https://true-shuffle-helper.netlify.app/resolve?u=';
+const HELPERS=['https://true-shuffle-helper.netlify.app/resolve?u=','https://6b2b2dae30ea2ac775a9f591--true-shuffle-helper.netlify.app/resolve?u='];
 async function expand(u){
   if(!/on\.soundcloud\.com/.test(u||''))return u;
-  try{const r=await fetch(HELPER+encodeURIComponent(u));const j=await r.json();return (j&&j.url)||u}catch(e){return u}
+  for(const hp of HELPERS){try{const r=await fetch(hp+encodeURIComponent(u));const j=await r.json();if(j&&j.url)return j.url}catch(e){}}
+  return u;
 }
 function resolveSC(url){
   return new Promise(res=>{
@@ -368,7 +369,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-22e';
+const APP_V='2026-12-22f';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
