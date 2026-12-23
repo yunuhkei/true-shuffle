@@ -34,7 +34,9 @@ a{color:inherit}
 .meta{font-size:14px;opacity:.85;margin-bottom:10px}
 #tt{font-size:40px;font-size:clamp(34px,8vw,56px);font-weight:800;overflow-wrap:anywhere}
 #ar{font-size:19px;margin-top:10px;opacity:.92;min-height:1.5em}
-.ctl{display:flex;align-items:center;gap:14px;margin-top:26px;flex-wrap:wrap}
+.ctl{display:flex;align-items:center;gap:12px;margin-top:26px;max-width:460px}
+.ctl .rb{flex:none}
+.ctl .pl{flex:1 1 auto;justify-content:center;padding:8px 16px;text-align:center}
 .rb{width:56px;height:56px;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.16);border:0;color:#fff}
 .rb:disabled{opacity:.35;cursor:default}
 .pl{display:inline-flex;align-items:center;gap:10px;min-height:60px;padding:8px 26px;border-radius:999px;background:var(--acc);color:#0c0e13;font-weight:700;font-size:17px;text-decoration:none;cursor:pointer}
@@ -66,119 +68,98 @@ audio{width:100%;margin-top:20px}
 </div></header>
 
 <style>
-main section{padding:32px 0;border-bottom:1px solid var(--line)}
-.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px}
-@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
-h2{font-size:30px;margin-bottom:14px}
-h3{font-size:19px;margin:18px 0 6px}
+main{max-width:680px;margin:0 auto;padding:0 18px 40px}
+main section{padding:26px 0;border-bottom:1px solid var(--line)}
+h2{font-size:26px;margin-bottom:12px}
 ol.q,ul.pls{list-style:none;margin:0;padding:0}
-ol.q li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline}
-.n{color:var(--mut);font-size:13px;width:2em;flex:none;text-align:right}
+ol.q li{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.n{color:var(--mut);font-size:13px;width:1.6em;flex:none;text-align:right}
 .st b{display:block;font-weight:600;overflow-wrap:anywhere}.st span{color:var(--mut);font-size:14px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
 label.sw{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--band);flex:none}
 select,input[type=text],textarea{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;width:100%}
 select{min-height:44px}
-textarea{min-height:150px;resize:vertical}
+textarea{min-height:110px;resize:vertical}
 input[type=range]{flex:1;accent-color:var(--band);min-height:44px}
 #vbl{min-width:3.5em;text-align:right}
 .mut{color:var(--mut);font-size:14px}
 .pri{background:var(--band);color:#fff;border-color:transparent}
-.more{color:var(--mut);font-size:14px;padding-top:10px}
-#cpo{margin-top:10px;min-height:120px}
-</style>
-<main>
-<section><div class="w grid">
-  <div>
-    <h2>Up next</h2>
-    <ol class="q" id="ql"></ol>
-    <div class="more" id="qm"></div>
-  </div>
-  <div>
-    <h2>Shuffle settings</h2>
-    <label class="sw"><input type="checkbox" id="spr"> Keep the same artist from playing twice in a row</label>
-    <h3>Volume boost</h3>
-    <div class="row"><input type="range" id="vb" min="100" max="300" step="10" value="100" aria-label="Volume boost for audio files"><b id="vbl">100%</b></div>
-    <p class="mut">Makes your audio files up to 3 times louder, with a limiter so they don't crackle. Boosted songs can pause when your screen locks. SoundCloud songs stay at SoundCloud's own volume.</p>
-    <h3>Open songs in</h3>
-    <select id="svc" aria-label="Music app for songs without a link">
-      <option value="soundcloud">SoundCloud</option><option value="spotify">Spotify</option><option value="ytm">YouTube Music</option><option value="apple">Apple Music</option><option value="yt">YouTube</option>
-    </select>
-    <p class="mut">Used for songs you added by name. Songs added as links open where the link points.</p>
-    <div class="row">
-      <button id="rs">Shuffle again from scratch</button>
-      <button id="cp">Copy the shuffled order</button>
-    </div>
-    <textarea id="cpo" readonly hidden aria-label="Shuffled order to copy"></textarea>
-    <p class="mut">Want it to play nonstop in Spotify or another app? Copy the order, paste it into a playlist converter like TuneMyMusic to make a new playlist, then play that playlist with shuffle off.</p>
-  </div>
-</div></section>
-
-<style>
-ul.pls li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.more{color:var(--mut);font-size:14px;padding-top:8px}
+#cpo{margin-top:10px}
+ul.pls li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
 ul.pls b{overflow-wrap:anywhere}
 .del{flex:none;background:transparent}
 .del.sure{background:#d92d20;color:#fff;border-color:transparent}
-.file{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-weight:600;cursor:pointer}
+.file{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;color:var(--band);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
 .file:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+#af{margin-top:14px}
+details{border-bottom:1px solid var(--line)}
+summary{font:800 20px Archivo,Inter,sans-serif;min-height:56px;display:flex;align-items:center;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";margin-left:auto;font-size:26px;color:var(--mut)}
+details[open] summary::after{content:"\2212"}
+details>div{padding-bottom:18px}
+.lbl{font-weight:600;margin:14px 0 2px}
+.how p{margin:0 0 12px}
 </style>
-<section id="library"><div class="w grid">
-  <div>
-    <h2>Your playlists</h2>
-    <p class="mut">Ticked playlists go into one big shuffle. A song in two playlists only counts once.</p>
-    <ul class="pls" id="pls"></ul>
-  </div>
-  <div>
-    <h2>Add a playlist</h2>
-    <form id="af">
-      <input type="text" id="nm" placeholder="Playlist name" aria-label="Playlist name" autocomplete="off">
-      <div style="height:10px"></div>
-      <textarea id="tx" aria-label="Songs to add" placeholder="Paste songs, one per line:
-https://soundcloud.com/artist/sets/playlist
-https://on.soundcloud.com/…
-https://open.spotify.com/track/…
-https://music.youtube.com/watch?v=…
-Frank Ocean - Pink + White
-SZA - Good Days"></textarea>
-      <div class="row">
-        <button type="submit" class="pri" id="afb">Add songs</button>
-        <label class="file">Import a playlist file<input type="file" id="csv" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
-        <label class="file">Add audio files<input type="file" id="aud" accept="audio/*" multiple></label>
-      </div>
-    </form>
-    <p class="mut">Audio files play right here and go to the next song on their own, but they're only kept until you close the page.</p>
-  </div>
-</div></section>
+<main>
+<section>
+  <h2>Up next</h2>
+  <ol class="q" id="ql"></ol>
+  <div class="more" id="qm"></div>
+</section>
 
-<style>
-.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 28px}
-.how div{border-top:3px solid var(--band);padding-top:10px}
-.how p{margin:4px 0 0;font-size:15px}
-.why{max-width:70ch}
-</style>
-<section><div class="w">
-  <h2>Getting your playlists in</h2>
+<section id="library">
+  <h2>Playlists</h2>
+  <ul class="pls" id="pls"></ul>
+  <div class="row"><button id="addb" class="pri" aria-expanded="false">+ Add songs</button></div>
+  <form id="af" hidden>
+    <textarea id="tx" aria-label="Songs to add" placeholder="Paste a SoundCloud playlist link, or songs one per line"></textarea>
+    <div style="height:10px"></div>
+    <input type="text" id="nm" placeholder="Playlist name (optional)" aria-label="Playlist name" autocomplete="off">
+    <div class="row">
+      <button type="submit" class="pri" id="afb">Add</button>
+      <label class="file">Add audio files<input type="file" id="aud" accept="audio/*" multiple></label>
+      <label class="file">Import a file<input type="file" id="csv" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
+    </div>
+  </form>
+</section>
+
+<details>
+  <summary>Settings</summary>
+  <div>
+    <div class="row"><button id="rs">Shuffle again from scratch</button></div>
+    <div class="lbl">Volume boost (your audio files)</div>
+    <div class="row" style="margin-top:0"><input type="range" id="vb" min="100" max="300" step="10" value="100" aria-label="Volume boost for audio files"><b id="vbl">100%</b></div>
+    <label class="sw"><input type="checkbox" id="spr"> No same artist twice in a row</label>
+    <div class="lbl">Open songs added by name in</div>
+    <select id="svc" aria-label="Music app for songs without a link">
+      <option value="soundcloud">SoundCloud</option><option value="spotify">Spotify</option><option value="ytm">YouTube Music</option><option value="apple">Apple Music</option><option value="yt">YouTube</option>
+    </select>
+    <div class="row"><button id="cp">Copy the shuffled order</button></div>
+    <textarea id="cpo" readonly hidden aria-label="Shuffled order to copy"></textarea>
+  </div>
+</details>
+
+<details>
+  <summary>How to add songs</summary>
   <div class="how">
-    <div><h3>SoundCloud</h3><p>In the SoundCloud app, open a playlist or song, tap Share › Copy link, and paste it here. A playlist link brings in every song in it. SoundCloud songs play right here and go to the next one by themselves. Likes can't be pulled in directly, so add them to a playlist first.</p></div>
-    <div><h3>Spotify</h3><p>On a computer, open the playlist, click one song, press Ctrl+A then Ctrl+C, and paste here. That gives song links. For song names too, save the playlist as a CSV with a tool like Exportify or TuneMyMusic and import the file.</p></div>
-    <div><h3>Apple Music / iTunes</h3><p>On a computer, select the playlist, then File › Library › Export Playlist. Import the .txt file it saves.</p></div>
-    <div><h3>YouTube & YouTube Music</h3><p>Copy each song's share link and paste them one per line, or type "Artist - Song" lines.</p></div>
-    <div><h3>Anything else</h3><p>Type or paste "Artist - Song", one per line. Any CSV with a song or title column works too.</p></div>
+    <p><b>SoundCloud:</b> open a playlist in the SoundCloud app, tap Share › Copy link, paste it in. Likes need to go in a playlist first.</p>
+    <p><b>Spotify:</b> on a computer, click a song in the playlist, press Ctrl+A then Ctrl+C, and paste.</p>
+    <p><b>Anything else:</b> paste song links, or type "Artist - Song", one per line.</p>
+    <p class="mut">Every song plays once before anything repeats. Audio files you add are kept until you close the app.</p>
   </div>
-</div></section>
-
-<section><div class="w why">
-  <h2>Why other apps keep playing the same songs</h2>
-  <p>Most music apps don't do a pure shuffle. They spread artists out, lean toward songs you play a lot, or mix in recommendations, and every time shuffle restarts the same favorites can land near the top again. This app shuffles your whole list once using your device's secure random number generator, then plays straight through it. No song comes back until every other song has played, and the next round gets a brand-new order.</p>
-</div></section>
+</details>
 </main>
 
 <style>
+#upd{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);background:var(--acc);color:#0c0e13;border:0;z-index:10;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 #ms{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:15px;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:9}
 </style>
 <div id="ms" role="status" hidden></div>
+<button id="upd" hidden>New version ready · tap to update</button>
 
 <script src="https://w.soundcloud.com/player/api.js"></script>
 <script>
@@ -287,34 +268,34 @@ function draw(auto){
   const n=S.cycle.length,s=LIB.get(S.cycle[S.pos]);
   if(!s||s.s!=='soundcloud'){$('scw').hidden=true;if(pw)try{pw.pause()}catch(e){}}
   $('pv').disabled=!s||S.pos===0;$('nx').disabled=!s;
-  if(!s){$('tt').textContent='Add a playlist to start';$('ar').textContent='Paste songs or import a playlist below.';$('mt').textContent='';go.hidden=true;au.hidden=true;au.pause();$('pb').style.width='0';$('hn').textContent=''}
+  if(!s){$('tt').textContent='Add a playlist to start';$('ar').textContent='Tap + Add songs below.';$('mt').textContent='';go.hidden=true;au.hidden=true;au.pause();$('pb').style.width='0';$('hn').textContent=''}
   else{
     go.hidden=false;
     $('mt').textContent=`Round ${S.round||1} · song ${S.pos+1} of ${n}`;
     $('tt').textContent=s.t;$('ar').textContent=s.a||'';
     $('pb').style.width=((S.pos+1)/n*100)+'%';
-    const left=n-S.pos-1,lt=left?`${left} more song${left>1?'s':''} before anything repeats.`:'Last song of this round. Next starts a fresh shuffle.';
+    const left=n-S.pos-1,lt=left?`${left} to go before any repeats.`:'Last song of this round.';
     if(s.s==='file'){
       au.hidden=false;go.removeAttribute('href');
       if(au.src!==s.u)au.src=s.u;
       if(auto)au.play().catch(()=>{});
       $('gol').textContent=au.paused&&!auto?'Play':'Pause';
-      $('hn').textContent=lt+' Audio files play here and move on by themselves.';
+      $('hn').textContent=lt;
     }else if(s.s==='soundcloud'&&scPlay(s.u,auto)){
       au.pause();au.hidden=true;go.href=s.u;$('gol').textContent='Open in SoundCloud';
-      $('hn').textContent=lt+' Plays here and moves to the next song by itself. If it doesn\'t start, tap play in the player.';
+      $('hn').textContent=lt+' If it doesn\'t start, tap play in the player.';
     }else{
       au.pause();au.hidden=true;
       go.href=s.u||SVC[pref.svc][1]((s.a?s.a+' ':'')+s.t);
       $('gol').textContent='Play on '+(s.u?NAMES[s.s]:SVC[pref.svc][0]);
-      $('hn').textContent=lt+' The song opens in that app. Come back and tap next for the next one.';
+      $('hn').textContent=lt+' Opens in that app. Come back and tap next.';
     }
   }
-  const up=S.cycle.slice(S.pos+1,S.pos+21);
+  const up=S.cycle.slice(S.pos+1,S.pos+6);
   $('ql').innerHTML=up.map((id,i)=>{const x=LIB.get(id);return x?`<li><span class="n">${i+1}</span><span class="st"><b>${esc(x.t)}</b><span>${esc(x.a||'Unknown artist')}${x.s?' · '+esc(NAMES[x.s]):''}</span></span></li>`:''}).join('');
   const rest=n-S.pos-1-up.length;
   $('qm').textContent=!s?'':rest>0?`+ ${rest} more in this round`:up.length?'':'Nothing left this round. Next starts a new shuffle.';
-  $('pls').innerHTML=P.map(p=>`<li><label class="sw"><input type="checkbox" data-on="${esc(p.id)}" ${p.on?'checked':''}><span><b>${esc(p.name)}</b><br><span class="mut">${p.songs.length} song${p.songs.length===1?'':'s'}${p.sample?' · sample list, it goes away when you add your own':p.tmp?' · this visit only':''}</span></span></label>${p.sample?'':`<button class="del" data-del="${esc(p.id)}">Remove</button>`}</li>`).join('')||'<li class="mut">No playlists yet.</li>';
+  $('pls').innerHTML=P.map(p=>`<li><label class="sw"><input type="checkbox" data-on="${esc(p.id)}" ${p.on?'checked':''}><span><b>${esc(p.name)}</b><br><span class="mut">${p.songs.length} song${p.songs.length===1?'':'s'}${p.sample?' · sample, goes away when you add yours':p.tmp?' · until you close the app':''}</span></span></label>${p.sample?'':`<button class="del" data-del="${esc(p.id)}">Remove</button>`}</li>`).join('')||'<li class="mut">No playlists yet.</li>';
 }
 let mT=0;
 function msg(t){const m=$('ms');m.textContent=t;m.hidden=false;clearTimeout(mT);mT=setTimeout(()=>m.hidden=true,3500)}
@@ -373,6 +354,22 @@ function boost(){
 }
 $('vb').addEventListener('input',e=>{pref.boost=+e.target.value;$('vbl').textContent=pref.boost+'%';boost();save()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&actx.state!=='running')actx.resume().catch(()=>{})});
+/* ---------- add panel ---------- */
+const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
+$('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
+/* ---------- updates ---------- */
+const APP_V='2026-12-22a';
+function checkUpdate(first){
+  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
+    if(!j||!j.v||j.v===APP_V)return;
+    let tried='';try{tried=sessionStorage.getItem('ts-upd')||''}catch(e){}
+    if(first&&tried!==j.v){try{sessionStorage.setItem('ts-upd',j.v)}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(j.v));return}
+    $('upd').hidden=false;$('upd').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(j.v)+'&n='+Date.now());
+  }).catch(()=>{});
+}
+checkUpdate(true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate(false)});
+setInterval(()=>checkUpdate(false),30*60*1000);
 /* ---------- events ---------- */
 $('nx').addEventListener('click',()=>{boost();next(true)});
 $('pv').addEventListener('click',()=>{boost();prev()});
@@ -398,7 +395,7 @@ $('af').addEventListener('submit',async e=>{
     for(const x of songs){if(!isSCList(x[2])){out.push(x);continue}msg(`Reading SoundCloud link ${++i} of ${need}…`);const r=await resolveSC(x[2]);if(r&&r.length)out.push(...r);else out.push(x)}
     b.disabled=false;songs=out;
   }
-  addPl($('nm').value.trim()||'Playlist '+(P.filter(p=>!p.tmp).length+1),songs);$('tx').value='';$('nm').value='';
+  addPl($('nm').value.trim()||'Playlist '+(P.filter(p=>!p.tmp).length+1),songs);$('tx').value='';$('nm').value='';openAdd(false);$('addb').hidden=false;
 });
 $('csv').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -444,6 +441,7 @@ const L=lsLoad();
 if(L&&L.P&&L.P.length){P=L.P;S=L.S||S;pref=Object.assign(pref,L.pref||{})}
 else P=[{id:'sample',name:'Sample mix',on:true,sample:true,tmp:true,songs:SAMPLE.map(([t,a])=>[t,a,''])}];
 setPrefUI();rebuild();draw();connect();
+if(!real()){openAdd(true);$('addb').hidden=true}
 
 }
 </script>
