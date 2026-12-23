@@ -218,6 +218,11 @@ function fillMeta(){
     $('tt').textContent=t;$('ar').textContent=a;
   });
 }
+const HELPER='https://true-shuffle-helper.netlify.app/resolve?u=';
+async function expand(u){
+  if(!/on\.soundcloud\.com/.test(u||''))return u;
+  try{const r=await fetch(HELPER+encodeURIComponent(u));const j=await r.json();return (j&&j.url)||u}catch(e){return u}
+}
 function resolveSC(url){
   return new Promise(res=>{
     if(!scOK())return res(null);
@@ -363,7 +368,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-22d';
+const APP_V='2026-12-22e';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -398,8 +403,17 @@ $('af').addEventListener('submit',async e=>{
   const need=songs.filter(x=>isSCList(x[2])).length;
   if(need){
     const b=$('afb');b.disabled=true;const out=[];let i=0;
-    for(const x of songs){if(!isSCList(x[2])){out.push(x);continue}msg(`Reading SoundCloud link ${++i} of ${need}…`);const r=await resolveSC(x[2]);if(r&&r.length)out.push(...r);else out.push(x)}
+    let auto=0;
+    for(const x of songs){
+      if(!isSCList(x[2])){out.push(x);continue}
+      msg(`Reading SoundCloud link ${++i} of ${need}…`);
+      const full=await expand(x[2]);
+      if(!isSCList(full)){const m2=full.match(/soundcloud\.com\/([^\/?#]+)\/([^\/?#]+)/);out.push(m2&&/^SoundCloud song/.test(x[0])?[deslug(m2[2]),deslug(m2[1]),full]:[x[0],x[1],full]);continue}
+      if(/soundcloud\.com\/discover\//.test(full)){auto++;continue}
+      const r=await resolveSC(full);if(r&&r.length)out.push(...r);
+    }
     b.disabled=false;songs=out;
+    if(!songs.length){msg(auto?'SoundCloud\'s auto-made playlists (like Your Playback or Weekly) can\'t be loaded. Add those songs to a playlist of your own and paste that link.':'Couldn\'t load that SoundCloud link. Make sure the playlist is public, then try again.');return}
   }
   addPl($('nm').value.trim()||'Playlist '+(P.filter(p=>!p.tmp).length+1),songs);$('tx').value='';$('nm').value='';openAdd(false);$('addb').hidden=false;
 });
