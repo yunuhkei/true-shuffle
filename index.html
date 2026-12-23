@@ -183,7 +183,7 @@ const au=$('au'),go=$('go');
 /* ---------- SoundCloud ---------- */
 const isSCList=u=>/on\.soundcloud\.com|soundcloud\.com\/[^\/?#]+\/(sets|likes)|soundcloud\.com\/[^\/?#]+\/?([?#]|$)/.test(u||'');
 const scOK=()=>!!(window.SC&&window.SC.Widget);
-const embed=(u,a)=>'https://w.soundcloud.com/player/?url='+encodeURIComponent(u)+'&auto_play='+(a?'true':'false')+'&visual=false&show_comments=false&hide_related=true&show_reposts=false&show_teaser=false&color=%231d3bff';
+const embed=(u,a)=>{const m=String(u).replace(/[?#].*$/,'').match(/^(.*)\/(s-[A-Za-z0-9]+)\/?$/);return 'https://w.soundcloud.com/player/?url='+encodeURIComponent(m?m[1]:u)+(m?'&secret_token='+m[2]:'')+'&auto_play='+(a?'true':'false')+'&visual=false&show_comments=false&hide_related=true&show_reposts=false&show_teaser=false&color=%231d3bff'};
 let pw=null,pwUrl='',scOn=false,scT=0;
 const path=u=>String(u||'').toLowerCase().replace(/^https?:\/\/(www\.|m\.)?/,'').replace(/[?#].*$/,'').replace(/\/+$/,'');
 /* true when the sound in the player is the song we asked for, not an ad */
@@ -369,7 +369,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-22g';
+const APP_V='2026-12-22h';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
