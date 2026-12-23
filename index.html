@@ -44,8 +44,13 @@ a{color:inherit}
 .bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
 .hint{font-size:14px;opacity:.88;margin-top:10px;max-width:62ch}
 audio{width:100%;margin-top:20px}
-#scw{margin-top:20px;border-radius:14px;overflow:hidden;background:#fff}
+#scw{height:1px;overflow:hidden;opacity:.01;border-radius:14px;background:#fff}
+#scw.show{height:auto;opacity:1;margin-top:20px}
 #scw iframe{display:block;width:100%;height:166px;border:0}
+.seek{margin-top:22px;max-width:460px}
+.seek input{width:100%;accent-color:var(--acc);min-height:44px;margin:0;display:block}
+.tm{display:flex;justify-content:space-between;font-size:13px;opacity:.85}
+.bar{display:none}
 .sco{display:inline-flex;align-items:center;min-height:44px;color:#fff;font-size:14px;opacity:.85}
 </style>
 <header class="np"><div class="w">
@@ -61,11 +66,12 @@ audio{width:100%;margin-top:20px}
     <a class="pl" id="go" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><span id="gol">Play</span></a>
     <button class="rb" id="nx" aria-label="Next song"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M5 5v14l10-7zM17 5h2.5v14H17z"/></svg></button>
   </div>
-  <audio id="au" controls hidden></audio>
+  <audio id="au" hidden></audio>
   <div id="scw" hidden></div>
   <a id="sco" class="sco" target="_blank" rel="noopener" hidden>Open this song in SoundCloud</a>
   <div id="scr" aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"></div>
   <div class="bar" aria-hidden="true"><i id="pb"></i></div>
+  <div class="seek" id="skw" hidden><input type="range" id="sk" min="0" max="1000" value="0" step="1" aria-label="Position in song"><div class="tm"><span id="tc">0:00</span><span id="td">0:00</span></div></div>
   <div class="hint" id="hn"></div>
 </div></header>
 
@@ -184,7 +190,11 @@ const au=$('au'),go=$('go');
 const isSCList=u=>/on\.soundcloud\.com|soundcloud\.com\/[^\/?#]+\/(sets|likes)|soundcloud\.com\/[^\/?#]+\/?([?#]|$)/.test(u||'');
 const scOK=()=>!!(window.SC&&window.SC.Widget);
 const embed=(u,a)=>{const m=String(u).replace(/[?#].*$/,'').match(/^(.*)\/(s-[A-Za-z0-9]+)\/?$/);return 'https://w.soundcloud.com/player/?url='+encodeURIComponent(m?m[1]:u)+(m?'&secret_token='+m[2]:'')+'&auto_play='+(a?'true':'false')+'&visual=false&show_comments=false&hide_related=true&show_reposts=false&show_teaser=false&color=%231d3bff'};
-let pw=null,pwUrl='',scOn=false,scT=0;
+let pw=null,pwUrl='',scOn=false,scT=0,scDur=0,drag=false;
+/* if SoundCloud's player can't start by itself (some iPhones need one tap inside it), show it */
+function watchStart(){clearTimeout(scT);scT=setTimeout(()=>{if(!scOn){$('scw').classList.add('show');msg('Tap play in the SoundCloud player once to get it going.')}},3500)}
+const fmt=ms=>{ms=Math.max(0,ms||0);const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function setSeek(rel,pos,dur){if(drag)return;$('sk').value=Math.round(Math.min(1,Math.max(0,rel))*1000);$('tc').textContent=fmt(pos);$('td').textContent=fmt(dur)}
 const path=u=>String(u||'').toLowerCase().replace(/^https?:\/\/(www\.|m\.)?/,'').replace(/[?#].*$/,'').replace(/\/+$/,'');
 /* true when the sound in the player is the song we asked for, not an ad */
 function isTarget(snd){
@@ -197,16 +207,18 @@ function isTarget(snd){
 function scPlay(u,auto){
   if(!scOK()||!u)return false;
   $('scw').hidden=false;
-  if(pwUrl===u){if(auto&&pw)pw.play();return true}
-  pwUrl=u;
+  if(pwUrl===u){if(auto&&pw){pw.play();watchStart()}return true}
+  pwUrl=u;scDur=0;setSeek(0,0,0);
   if(!pw){
     const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='SoundCloud player';f.src=embed(u,auto);$('scw').appendChild(f);
     pw=SC.Widget(f);
     pw.bind(SC.Widget.Events.FINISH,()=>{scOn=false;$('gol').textContent='Play'});
     pw.bind(SC.Widget.Events.FINISH,()=>pw.getCurrentSound(snd=>{if(!snd||isTarget(snd))next(true)}));
-    pw.bind(SC.Widget.Events.PLAY,()=>{scOn=true;clearTimeout(scT);$('gol').textContent='Pause';fillMeta()});
+    pw.bind(SC.Widget.Events.PLAY,()=>{scOn=true;clearTimeout(scT);$('scw').classList.remove('show');$('gol').textContent='Pause';pw.getDuration(d=>{scDur=d||0});fillMeta()});
+    pw.bind(SC.Widget.Events.PLAY_PROGRESS,e=>{if(drag||!e)return;if(!scDur)pw.getDuration(d=>{scDur=d||0});setSeek(e.relativePosition||0,e.currentPosition||0,scDur)});
     pw.bind(SC.Widget.Events.PAUSE,()=>{scOn=false;$('gol').textContent='Play'});
   }else pw.load(u,{auto_play:!!auto,show_artwork:true,show_comments:false,callback:()=>{if(auto)pw.play()}});
+  if(auto)watchStart();
   return true;
 }
 function fillMeta(){
@@ -276,6 +288,7 @@ function prev(){if(S.pos>0){S.pos--;save();draw(true)}}
 /* ---------- drawing ---------- */
 function draw(auto){
   const n=S.cycle.length,s=LIB.get(S.cycle[S.pos]);
+  if(!s||(s.s!=='soundcloud'&&s.s!=='file'))$('skw').hidden=true;
   if(!s||s.s!=='soundcloud'){$('scw').hidden=true;$('sco').hidden=true;if(pw)try{pw.pause()}catch(e){}}
   $('pv').disabled=!s||S.pos===0;$('nx').disabled=!s;
   if(!s){$('tt').textContent='Add a playlist to start';$('ar').textContent='Tap + Add songs below.';$('mt').textContent='';go.hidden=true;au.hidden=true;au.pause();$('pb').style.width='0';$('hn').textContent=''}
@@ -286,14 +299,14 @@ function draw(auto){
     $('pb').style.width=((S.pos+1)/n*100)+'%';
     const left=n-S.pos-1,lt=left?`${left} to go before any repeats.`:'Last song of this round.';
     if(s.s==='file'){
-      au.hidden=false;go.removeAttribute('href');
-      if(au.src!==s.u)au.src=s.u;
+      au.hidden=true;go.removeAttribute('href');$('skw').hidden=false;
+      if(au.src!==s.u){au.src=s.u;setSeek(0,0,0)}
       if(auto)au.play().catch(()=>{});
       $('gol').textContent=au.paused&&!auto?'Play':'Pause';
       $('hn').textContent=lt;
     }else if(s.s==='soundcloud'&&scPlay(s.u,auto)){
-      au.pause();au.hidden=true;go.removeAttribute('href');$('gol').textContent=scOn?'Pause':'Play';$('sco').href=s.u;$('sco').hidden=false;
-      $('hn').textContent=lt+' If it doesn\'t start, tap play in the player.';
+      au.pause();au.hidden=true;go.removeAttribute('href');$('gol').textContent=scOn?'Pause':'Play';$('sco').href=s.u;$('sco').hidden=false;$('skw').hidden=false;
+      $('hn').textContent=lt;
     }else{
       au.pause();au.hidden=true;
       go.href=s.u||SVC[pref.svc][1]((s.a?s.a+' ':'')+s.t);
@@ -369,7 +382,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-22h';
+const APP_V='2026-12-22i';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -381,11 +394,16 @@ function checkUpdate(first){
 checkUpdate(true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate(false)});
 setInterval(()=>checkUpdate(false),30*60*1000);
+/* ---------- song position slider ---------- */
+const curSong=()=>LIB.get(S.cycle[S.pos]);
+$('sk').addEventListener('input',()=>{drag=true;const s=curSong(),r=$('sk').value/1000,d=s&&s.s==='file'?(au.duration||0)*1000:scDur;$('tc').textContent=fmt(r*d)});
+$('sk').addEventListener('change',()=>{const s=curSong(),r=$('sk').value/1000;if(s&&s.s==='file'){if(au.duration)au.currentTime=r*au.duration}else if(pw&&scDur)pw.seekTo(r*scDur);drag=false});
+au.addEventListener('timeupdate',()=>{if(au.duration)setSeek(au.currentTime/au.duration,au.currentTime*1000,au.duration*1000)});
 /* ---------- events ---------- */
 $('nx').addEventListener('click',()=>{boost();next(true)});
 $('pv').addEventListener('click',()=>{boost();prev()});
 go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);
-  if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn)pw.pause();else{pw.play();clearTimeout(scT);scT=setTimeout(()=>{if(!scOn)msg('Tap play in the SoundCloud player to start it.')},2000)}return}if(s&&s.s==='file'){e.preventDefault();boost();if(au.paused)au.play().catch(()=>{});else au.pause()}});
+  if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn)pw.pause();else{pw.play();watchStart()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(au.paused)au.play().catch(()=>{});else au.pause()}});
 au.addEventListener('play',()=>{$('gol').textContent='Pause';boost()});
 au.addEventListener('pause',()=>$('gol').textContent='Play');
 au.addEventListener('ended',()=>next(true));
