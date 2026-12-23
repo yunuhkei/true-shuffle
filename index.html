@@ -302,6 +302,7 @@ function bindW(){
     const id=String(snd.id);curId=id;dbg('playing: '+(snd.title||id).slice(0,40));
     if(pwMode==='pl'&&wantId&&id!==wantId){
       if(Date.now()-skipAt<4000)return; // still landing on the song we just picked
+      if(skipT)return; // a skip is about to happen anyway
       // SoundCloud moved on by itself (song ended, or lock-screen skip): force the True Shuffle song
       const ci=plIds.indexOf(id),wi=plIds.indexOf(wantId);
       if(ci>=0&&wi>=0&&ci===wi-1){if(S.pos>0)prev();else startSkip(wi)}
@@ -437,7 +438,15 @@ function rebuild(fresh){
   save();
 }
 function next(auto){if(!S.cycle.length)return;if(S.pos<S.cycle.length-1)S.pos++;else{const last=S.cycle[S.pos];S.cycle=mix([...LIB.keys()],last);S.pos=0;S.round=(S.round||1)+1;msg(`Every song played. Round ${S.round} starts with a new order.`)}save();draw(auto)}
-function prev(){if(S.pos>0){S.pos--;save();draw(true)}}
+function prev(auto){if(S.pos>0){S.pos--;save();draw(auto!==false)}}
+/* fast skipping: update the screen right away, switch the music once the presses stop */
+let skipT=0;
+function quickSkip(dir){
+  const s=LIB.get(S.cycle[S.pos]);
+  if(!s||s.s!=='soundcloud'||!pw){if(dir>0)next(true);else prev();return}
+  if(dir>0)next(false);else prev(false);
+  clearTimeout(skipT);skipT=setTimeout(()=>{skipT=0;draw(true)},600);
+}
 
 /* ---------- drawing ---------- */
 function draw(auto){
@@ -540,7 +549,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-23i';
+const APP_V='2026-12-23j';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -565,10 +574,10 @@ function updMS(art){
 const msState=p=>{try{if(MS)MS.playbackState=p?'playing':'paused'}catch(e){}};
 if(MS){
   const H=(a,f)=>{try{MS.setActionHandler(a,f)}catch(e){}};
-  H('nexttrack',()=>{dbg('lock screen: next');boost();next(true)});
-  H('seekforward',()=>{dbg('lock screen: skip forward');boost();next(true)});
-  H('seekbackward',()=>{dbg('lock screen: skip back');boost();prev()});
-  H('previoustrack',()=>{dbg('lock screen: previous');boost();prev()});
+  H('nexttrack',()=>{dbg('lock screen: next');boost();quickSkip(1)});
+  H('seekforward',()=>{dbg('lock screen: skip forward');boost();quickSkip(1)});
+  H('seekbackward',()=>{dbg('lock screen: skip back');boost();quickSkip(-1)});
+  H('previoustrack',()=>{dbg('lock screen: previous');boost();quickSkip(-1)});
   H('play',()=>{dbg('lock screen: play');const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.play().catch(()=>{});else if(pw){keepOn();scResume()}});
   H('pause',()=>{dbg('lock screen: pause');au.pause();if(pw)pw.pause();keepOff()});
   H('seekto',e=>{if(!e||e.seekTime==null)return;const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.currentTime=e.seekTime;else if(pw){ourSeek=Date.now();pw.seekTo(e.seekTime*1000)}});
@@ -592,7 +601,10 @@ function keepOn(){clearTimeout(keepT);const s=LIB.get(S.cycle[S.pos]);if(!s||s.s
 /* every new SoundCloud song grabs the lock screen back, so take it again */
 let keepFor='';
 function reassert(id){
-  if(id===keepFor)return;keepFor=id;
+  if(id===keepFor)return;
+  setTimeout(()=>{if(skipT||curId!==id||!scOn||id===keepFor)return;keepFor=id;doReassert()},1500);
+}
+function doReassert(){
   const s=LIB.get(S.cycle[S.pos]);if(!s||s.s!=='soundcloud')return;
   try{keep.pause()}catch(e){}
   setTimeout(()=>{keep.play().then(()=>{dbg('lock screen: taken back');updMS(curArt);msState(true)},()=>dbg('lock screen: take back blocked'))},250);
@@ -631,8 +643,8 @@ document.addEventListener('visibilitychange',()=>dbg(document.hidden?'app in bac
 /* tap a song in Up next to play it now */
 $('ql').addEventListener('click',e=>{const li=e.target.closest('[data-q]');if(!li)return;const k=+li.dataset.q,j=S.pos+k;if(j>=S.cycle.length)return;const [id]=S.cycle.splice(j,1);S.cycle.splice(S.pos+1,0,id);boost();next(true);showTab('now')});
 /* ---------- events ---------- */
-$('nx').addEventListener('click',()=>{boost();keepOn();next(true)});
-$('pv').addEventListener('click',()=>{boost();keepOn();prev()});
+$('nx').addEventListener('click',()=>{boost();keepOn();quickSkip(1)});
+$('pv').addEventListener('click',()=>{boost();keepOn();quickSkip(-1)});
 go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);
   if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn){pw.pause();keepOff()}else{keepOn();scResume()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(au.paused)au.play().catch(()=>{});else au.pause()}});
 au.addEventListener('play',()=>{$('gol').textContent='Pause';boost()});
