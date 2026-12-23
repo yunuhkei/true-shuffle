@@ -1,0 +1,7 @@
+<!DOCTYPE html><meta charset="utf-8"><pre id="o">running</pre><script>
+const o=document.getElementById('o'),L=s=>o.textContent+='\n'+s,u='https://on.soundcloud.com/XYc4PpHynbzA4zoiCK';
+fetch(u).then(r=>L('direct: '+r.status+' '+r.url)).catch(e=>L('direct: fail '+e));
+fetch(u,{method:'HEAD'}).then(r=>L('head: '+r.status+' '+r.url)).catch(e=>L('head: fail '+e));
+fetch('https://api.microlink.io/?url='+encodeURIComponent(u)).then(r=>r.json()).then(j=>L('microlink: '+(j.data&&j.data.url)+' '+j.status)).catch(e=>L('microlink: fail '+e));
+fetch('https://soundcloud.com/oembed?format=json&url='+encodeURIComponent('https://soundcloud.com/forss/sets/soulhack')).then(r=>r.json()).then(j=>L('oembed full: '+(j.html||'').slice(0,160))).catch(e=>L('oembed: fail '+e));
+</script>
