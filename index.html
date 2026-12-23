@@ -56,7 +56,7 @@ audio{width:100%;margin-top:20px}
 .bar{display:none}
 .sco{display:inline-flex;align-items:center;gap:6px;min-height:36px;color:#fff;font-size:12px;opacity:.6;text-decoration:none;margin-top:6px}
 </style>
-<section class="view np on" id="v-now"><div id="bg"></div><div class="w">
+<section class="view np on" id="v-now"><div id="bg"></div><div id="bg2"></div><div class="w">
   <div class="top">
     <div class="logo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>True Shuffle</div>
     <span class="sync" id="sy">Saved on this device</span>
@@ -108,7 +108,61 @@ body:not(.playing) #art{transform:scale(.88);box-shadow:0 10px 30px rgba(0,0,0,.
 @keyframes swapa{from{opacity:0;transform:scale(.8)}}
 ol.q li{animation:rin .35s both cubic-bezier(.2,.8,.2,1);animation-delay:calc(var(--i,0)*30ms)}
 @keyframes rin{from{opacity:0;transform:translateY(8px)}}
-.v-now-pad{}
+/* ---------- motion ---------- */
+@property --p{syntax:'<percentage>';inherits:false;initial-value:0%}
+.view.on.from-r{animation:vr .34s cubic-bezier(.2,.8,.2,1)}
+.view.on.from-l{animation:vl .34s cubic-bezier(.2,.8,.2,1)}
+@keyframes vr{from{opacity:0;transform:translateX(28px)}}
+@keyframes vl{from{opacity:0;transform:translateX(-28px)}}
+button,.file,.pl,.rb,.mb,#mini,ol.q li{transition:transform .14s cubic-bezier(.3,1.4,.5,1),background-color .2s,color .2s,opacity .2s}
+button:active,.file:active{transform:scale(.95)}
+#bg2{position:absolute;inset:-60px;background:center/cover no-repeat;filter:blur(45px) saturate(1.4);opacity:0;pointer-events:none}
+#bg2.fade{animation:bgout .8s ease forwards}
+@keyframes bgout{from{opacity:.8}to{opacity:0}}
+body.playing #art{animation:breathe 6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.015)}}
+body #art.swap,body.playing #art.swap{animation:swapa .45s cubic-bezier(.2,.8,.2,1)}
+.pl svg{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.pl.bump svg{animation:bump .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{0%{transform:scale(.6)}}
+.rb.nudge-r svg{animation:nr .3s ease}.rb.nudge-l svg{animation:nl .3s ease}
+@keyframes nr{40%{transform:translateX(6px)}}@keyframes nl{40%{transform:translateX(-6px)}}
+/* song position slider */
+.seek input{-webkit-appearance:none;appearance:none;height:28px;background:transparent}
+.seek input::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(90deg,#fff var(--p),rgba(255,255,255,.22) var(--p));transition:--p .9s linear}
+.seek input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-4.5px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4);transition:transform .15s}
+.seek input:active::-webkit-slider-thumb{transform:scale(1.5)}
+.seek input{--p:0%}
+.seek.drag input::-webkit-slider-runnable-track{transition:none}
+/* lists and cards */
+ul.pls li,.card{animation:rin .4s both cubic-bezier(.2,.8,.2,1);animation-delay:calc(var(--i,0)*40ms)}
+ul.pls li.out{animation:rout .28s forwards ease-in}
+@keyframes rout{to{opacity:0;transform:translateX(-30px);height:0;padding:0;margin:0}}
+ul.pls li.new{animation:rnew .6s both cubic-bezier(.3,1.5,.5,1)}
+@keyframes rnew{0%{opacity:0;transform:scale(.9)}60%{background:rgba(255,225,74,.12)}100%{background:transparent}}
+#af:not([hidden]){animation:drop .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes drop{from{opacity:0;transform:translateY(-10px)}}
+input[type=checkbox]{transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+input[type=checkbox]:active{transform:scale(.8)}
+ol.q li.tap{background:var(--soft);transform:scale(.98)}
+/* steps */
+.steps{list-style:none;margin:6px 0 10px;padding:0}
+.steps li{display:flex;align-items:center;gap:12px;padding:8px 0;font-weight:600;animation:rin .4s both cubic-bezier(.2,.8,.2,1);animation-delay:calc(var(--i,0)*80ms + 120ms)}
+.steps span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#0b0b10;font-size:14px;font-weight:800;flex:none}
+/* mini player */
+#mini .mi.swap{animation:swap .35s cubic-bezier(.2,.8,.2,1)}
+#mini .th{position:relative;overflow:hidden}
+.eq{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;gap:3px;padding:12px 10px;background:rgba(0,0,0,.35)}
+body.playing .eq{display:flex}
+.eq b{width:4px;height:100%;background:#fff;border-radius:2px;transform-origin:bottom;animation:eq 1s ease-in-out infinite}
+.eq b:nth-child(2){animation-delay:-.35s}.eq b:nth-child(3){animation-delay:-.7s}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+/* busy add button */
+.busy{position:relative;color:transparent!important}
+.busy::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;border:2.5px solid #0b0b10;border-right-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#ms.out{animation:tout .25s forwards ease-in}
+@keyframes tout{to{opacity:0;transform:translate(-50%,12px)}}
 h2{font-size:26px;margin-bottom:12px}
 ol.q,ul.pls{list-style:none;margin:0;padding:0}
 ol.q li{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center;cursor:pointer;min-height:60px}
@@ -167,9 +221,12 @@ details>div{padding-bottom:18px}
   </form>
   <div class="card how">
     <h3>How to add songs</h3>
-    <p><b>SoundCloud:</b> open a playlist in the SoundCloud app, tap Share › Copy link, paste it in. Likes need to go in a playlist first.</p>
-    <p><b>Spotify:</b> on a computer, click a song in the playlist, press Ctrl+A then Ctrl+C, and paste.</p>
-    <p><b>Anything else:</b> paste song links, or type "Artist - Song", one per line.</p>
+    <ol class="steps">
+      <li style="--i:0"><span>1</span>Open a playlist in SoundCloud</li>
+      <li style="--i:1"><span>2</span>Tap Share, then Copy link</li>
+      <li style="--i:2"><span>3</span>Tap + Add songs, paste, tap Add</li>
+    </ol>
+    <p class="mut">Private playlists work too. Likes need to go in a playlist first.</p>
   </div>
 </div></section>
 
@@ -201,7 +258,7 @@ details>div{padding-bottom:18px}
 </div></section>
 
 <button id="mini" hidden aria-label="Open now playing">
-  <span class="th" id="mth"></span>
+  <span class="th" id="mth"><i class="eq"><b></b><b></b><b></b></i></span>
   <span class="mi"><b id="mtt"></b><span id="mar"></span></span>
   <span class="mb" id="mpl" role="button" aria-label="Play or pause"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path id="mpi" d="M7 4v16l13-8z"/></svg></span>
   <span class="mb" id="mnx" role="button" aria-label="Next song"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M5 5v14l10-7zM17 5h2.5v14H17z"/></svg></span>
@@ -258,7 +315,7 @@ let pwMode='',pwPl='',plIds=[],wantId='',curId='',pendIdx=-1,readyCb=null;
 /* if SoundCloud's player can't start by itself (some iPhones need one tap inside it), show it */
 function watchStart(){clearTimeout(scT);scT=setTimeout(()=>{if(!scOn){$('scw').classList.add('show');msg('Tap play in the SoundCloud player once to get it going.')}},3500)}
 const fmt=ms=>{ms=Math.max(0,ms||0);const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-function setSeek(rel,pos,dur){if(drag)return;$('sk').value=Math.round(Math.min(1,Math.max(0,rel))*1000);$('tc').textContent=fmt(pos);$('td').textContent=fmt(dur)}
+function setSeek(rel,pos,dur){if(drag)return;const r=Math.min(1,Math.max(0,rel));$('sk').value=Math.round(r*1000);$('sk').style.setProperty('--p',(r*100).toFixed(2)+'%');$('tc').textContent=fmt(pos);$('td').textContent=fmt(dur)}
 const path=u=>String(u||'').toLowerCase().replace(/^https?:\/\/(www\.|m\.)?/,'').replace(/[?#].*$/,'').replace(/\/+$/,'');
 const tokOf=u=>{const m=String(u).replace(/[?#].*$/,'').match(/^(.*)\/(s-[A-Za-z0-9]+)\/?$/);return m?{base:m[1],tok:m[2]}:null};
 /* true when the sound in the player is the song we asked for, not an ad */
@@ -272,7 +329,7 @@ function isTarget(snd){
 }
 let skipAt=0,endFired=false,lastPos=0,lastAt=0,ourSeek=0,adOn=false,artFor='';
 const safeArt=u=>{u=String(u||'').replace('-large.','-t500x500.');return /^https:\/\/[^"'()\s<>\\]+$/.test(u)?u:''};
-function setArt(u){const a=safeArt(u),el=$('art');el.style.backgroundImage=a?`url('${a}')`:'';el.classList.toggle('has',!!a);$('bg').style.backgroundImage=a?`url('${a}')`:'';$('mth').style.backgroundImage=a?`url('${a}')`:''}
+function setArt(u){const a=safeArt(u),el=$('art');{const b=$('bg'),b2=$('bg2'),old=b.style.backgroundImage,nu=a?`url('${a}')`:'';if(old&&old!==nu){b2.style.backgroundImage=old;b2.classList.remove('fade');void b2.offsetWidth;b2.classList.add('fade')}}el.style.backgroundImage=a?`url('${a}')`:'';el.classList.toggle('has',!!a);$('bg').style.backgroundImage=a?`url('${a}')`:'';$('mth').style.backgroundImage=a?`url('${a}')`:''}
 function keepArt(art){const c=LIB.get(S.cycle[S.pos]);if(!c||!art||c.art)return;c.art=art;for(const p of P){let ch=false;for(const x of p.songs)if(x[2]===c.u&&!x[5]){x[5]=art;ch=true}if(ch)savePl(p)}}
 /* The lock screen only gives SoundCloud's player 30-second skip buttons. When the song suddenly
    jumps forward or back and we didn't do it, treat it as next / previous song. */
@@ -480,15 +537,18 @@ function draw(auto){
     }
   }
   const up=S.cycle.slice(S.pos+1,S.pos+101);
-  $('ql').innerHTML=up.map((id,i)=>{const x=LIB.get(id);if(!x)return '';const a=safeArt(x.art);return `<li data-q="${i+1}" style="--i:${Math.min(i,14)}"><span class="th"${a?` style="background-image:url('${a}')"`:''}></span><span class="st"><b>${esc(x.t)}</b><span>${esc(x.a||'Unknown artist')}</span></span></li>`}).join('');
+  const qlH=up.map((id,i)=>{const x=LIB.get(id);if(!x)return '';const a=safeArt(x.art);return `<li data-q="${i+1}" style="--i:${Math.min(i,14)}"><span class="th"${a?` style="background-image:url('${a}')"`:''}></span><span class="st"><b>${esc(x.t)}</b><span>${esc(x.a||'Unknown artist')}</span></span></li>`}).join('');
+  if(qlH!==lastQl){$('ql').innerHTML=qlH;lastQl=qlH}
   const rest=n-S.pos-1-up.length;
   $('qm').textContent=!s?'':rest>0?`+ ${rest} more in this round`:up.length?'':'Nothing left this round. Next starts a new shuffle.';
   $('qsub').textContent=s?`${n-S.pos-1} song${n-S.pos-1===1?'':'s'} left before anything repeats. Tap one to play it now.`:'';
   syncMini(s);
-  $('pls').innerHTML=P.map(p=>`<li><label class="sw"><input type="checkbox" data-on="${esc(p.id)}" ${p.on?'checked':''}><span><b>${esc(p.name)}</b><br><span class="mut">${p.songs.length} song${p.songs.length===1?'':'s'}${p.sample?' · sample, goes away when you add yours':p.tmp?' · until you close the app':''}</span></span></label>${p.sample?'':`<button class="del" data-del="${esc(p.id)}">Remove</button>`}</li>`).join('')||'<li class="mut">No playlists yet.</li>';
+  const plsH=P.map((p,k)=>`<li style="--i:${Math.min(k,10)}"${p.id===justAdded?' class="new"':''}><label class="sw"><input type="checkbox" data-on="${esc(p.id)}" ${p.on?'checked':''}><span><b>${esc(p.name)}</b><br><span class="mut">${p.songs.length} song${p.songs.length===1?'':'s'}${p.sample?' · sample, goes away when you add yours':p.tmp?' · until you close the app':''}</span></span></label>${p.sample?'':`<button class="del" data-del="${esc(p.id)}">Remove</button>`}</li>`).join('')||'<li class="mut">No playlists yet.</li>';
+  if(plsH!==lastPls){$('pls').innerHTML=plsH;lastPls=plsH;justAdded=''}
 }
-let mT=0;
-function msg(t){const m=$('ms');m.textContent=t;m.hidden=false;clearTimeout(mT);mT=setTimeout(()=>m.hidden=true,3500)}
+let mT=0,lastPls='',lastQl='',justAdded='';
+function nudge(id,c){const b=$(id);b.classList.remove(c);void b.offsetWidth;b.classList.add(c)}
+function msg(t){const m=$('ms');m.textContent=t;m.classList.remove('out');m.hidden=false;clearTimeout(mT);mT=setTimeout(()=>{m.classList.add('out');mT=setTimeout(()=>{m.hidden=true;m.classList.remove('out')},260)},3200)}
 function setPrefUI(){$('vb').value=pref.boost||100;$('vbl').textContent=(pref.boost||100)+'%';$('spr').checked=!!pref.spread;$('svc').value=pref.svc in SVC?pref.svc:'soundcloud'}
 
 /* ---------- parsing ---------- */
@@ -523,7 +583,7 @@ async function readFile(f){const b=new Uint8Array(await buf(f));let e='utf-8';if
 function addPl(name,songs){
   P=P.filter(p=>!p.sample);
   const p={id:'p'+Date.now().toString(36)+rnd(46656).toString(36),name,on:true,songs};
-  P.push(p);savePl(p);rebuild();draw();msg(`Added ${songs.length} song${songs.length===1?'':'s'} to “${name}”.`);
+  P.push(p);justAdded=p.id;savePl(p);rebuild();draw();msg(`Added ${songs.length} song${songs.length===1?'':'s'} to “${name}”.`);
 }
 
 /* ---------- volume boost (audio files) ---------- */
@@ -549,7 +609,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-23j';
+const APP_V='2026-12-23k';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -585,8 +645,8 @@ if(MS){
 au.addEventListener('play',()=>msState(true));au.addEventListener('pause',()=>msState(false));
 /* ---------- song position slider ---------- */
 const curSong=()=>LIB.get(S.cycle[S.pos]);
-$('sk').addEventListener('input',()=>{drag=true;const s=curSong(),r=$('sk').value/1000,d=s&&s.s==='file'?(au.duration||0)*1000:scDur;$('tc').textContent=fmt(r*d)});
-$('sk').addEventListener('change',()=>{const s=curSong(),r=$('sk').value/1000;if(s&&s.s==='file'){if(au.duration)au.currentTime=r*au.duration}else if(pw&&scDur){ourSeek=Date.now();pw.seekTo(r*scDur)}drag=false});
+$('sk').addEventListener('input',()=>{drag=true;$('skw').classList.add('drag');$('sk').style.setProperty('--p',($('sk').value/10)+'%');const s=curSong(),r=$('sk').value/1000,d=s&&s.s==='file'?(au.duration||0)*1000:scDur;$('tc').textContent=fmt(r*d)});
+$('sk').addEventListener('change',()=>{const s=curSong(),r=$('sk').value/1000;if(s&&s.s==='file'){if(au.duration)au.currentTime=r*au.duration}else if(pw&&scDur){ourSeek=Date.now();pw.seekTo(r*scDur)}drag=false;setTimeout(()=>$('skw').classList.remove('drag'),50)});
 au.addEventListener('timeupdate',()=>{if(au.duration)setSeek(au.currentTime/au.duration,au.currentTime*1000,au.duration*1000)});
 /* ---------- lock screen ownership ----------
    SoundCloud plays inside its own hidden player, so the lock screen used to belong to it
@@ -611,12 +671,14 @@ function doReassert(){
 }
 function keepOff(later){clearTimeout(keepT);if(later)keepT=setTimeout(()=>{if(!scOn)keep.pause()},2500);else keep.pause()}
 function posState(pos){const now=Date.now();if(!MS||!MS.setPositionState||!scDur||now-posAt<2000)return;posAt=now;try{MS.setPositionState({duration:scDur/1000,playbackRate:1,position:Math.min(pos,scDur)/1000})}catch(e){}}
+document.querySelectorAll('.card').forEach((c,i)=>c.style.setProperty('--i',i%6));
 /* ---------- tabs ---------- */
 let tab='now';const tabY={};
 function showTab(t){
   if(!$('v-'+t))t='now';
   tabY[tab]=window.scrollY;
-  for(const v of document.querySelectorAll('.view'))v.classList.toggle('on',v.id==='v-'+t);
+  const order=['now','queue','lists','set'],dir=order.indexOf(t)>=order.indexOf(tab)?'from-r':'from-l';
+  for(const v of document.querySelectorAll('.view')){const on=v.id==='v-'+t;v.classList.remove('from-r','from-l');if(on&&t!==tab)v.classList.add(dir);v.classList.toggle('on',on)}
   for(const b of document.querySelectorAll('#tabs button')){const on=b.dataset.tab===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}
   tab=t;window.scrollTo(0,tabY[t]||0);
   try{localStorage.setItem('ts-tab',t)}catch(e){}
@@ -626,14 +688,14 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if
 /* ---------- mini player ---------- */
 function syncMini(s){
   $('mini').hidden=!s||tab==='now';
-  if(!s)return;$('mtt').textContent=s.t;$('mar').textContent=s.a||'';
+  if(!s)return;if($('mtt').textContent!==s.t){const mi=document.querySelector('#mini .mi');mi.classList.remove('swap');void mi.offsetWidth;mi.classList.add('swap')}$('mtt').textContent=s.t;$('mar').textContent=s.a||'';
 }
 $('mini').addEventListener('click',e=>{
   if(e.target.closest('#mpl')){go.click();return}
   if(e.target.closest('#mnx')){$('nx').click();return}
   showTab('now');
 });
-new MutationObserver(()=>{const p=$('gol').textContent==='Pause';document.body.classList.toggle('playing',p);$('mpi').setAttribute('d',p?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4v16l13-8z')}).observe($('gol'),{childList:true,characterData:true,subtree:true});
+new MutationObserver(()=>{const p=$('gol').textContent==='Pause';go.classList.remove('bump');void go.offsetWidth;go.classList.add('bump');document.body.classList.toggle('playing',p);$('mpi').setAttribute('d',p?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4v16l13-8z')}).observe($('gol'),{childList:true,characterData:true,subtree:true});
 /* ---------- troubleshooting log ---------- */
 let DBG=[];try{DBG=JSON.parse(localStorage.getItem('ts-dbg')||'[]')}catch(e){}
 function dbg(m){const d=new Date();DBG.push(d.toTimeString().slice(0,8)+'  '+m);DBG=DBG.slice(-40);$('dbg').textContent=DBG.join('\n')||'Nothing yet.';try{localStorage.setItem('ts-dbg',JSON.stringify(DBG))}catch(e){}}
@@ -641,10 +703,10 @@ if(DBG.length)$('dbg').textContent=DBG.join('\n');
 $('dbgc').addEventListener('click',()=>{DBG=[];dbg('log cleared')});
 document.addEventListener('visibilitychange',()=>dbg(document.hidden?'app in background':'app back on screen'));
 /* tap a song in Up next to play it now */
-$('ql').addEventListener('click',e=>{const li=e.target.closest('[data-q]');if(!li)return;const k=+li.dataset.q,j=S.pos+k;if(j>=S.cycle.length)return;const [id]=S.cycle.splice(j,1);S.cycle.splice(S.pos+1,0,id);boost();next(true);showTab('now')});
+$('ql').addEventListener('click',e=>{const li=e.target.closest('[data-q]');if(!li)return;li.classList.add('tap');const k=+li.dataset.q,j=S.pos+k;if(j>=S.cycle.length)return;const [id]=S.cycle.splice(j,1);S.cycle.splice(S.pos+1,0,id);boost();next(true);showTab('now')});
 /* ---------- events ---------- */
-$('nx').addEventListener('click',()=>{boost();keepOn();quickSkip(1)});
-$('pv').addEventListener('click',()=>{boost();keepOn();quickSkip(-1)});
+$('nx').addEventListener('click',()=>{nudge('nx','nudge-r');boost();keepOn();quickSkip(1)});
+$('pv').addEventListener('click',()=>{nudge('pv','nudge-l');boost();keepOn();quickSkip(-1)});
 go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);
   if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn){pw.pause();keepOff()}else{keepOn();scResume()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(au.paused)au.play().catch(()=>{});else au.pause()}});
 au.addEventListener('play',()=>{$('gol').textContent='Pause';boost()});
@@ -664,7 +726,7 @@ $('af').addEventListener('submit',async e=>{
   if(!songs.length){msg('No songs found. Paste links or "Artist - Song" lines, one per line.');return}
   const need=songs.filter(x=>isSCList(x[2])).length;
   if(need){
-    const b=$('afb');b.disabled=true;const out=[];let i=0;
+    const b=$('afb');b.disabled=true;b.classList.add('busy');const out=[];let i=0;
     let auto=0;
     for(const x of songs){
       if(!isSCList(x[2])){out.push(x);continue}
@@ -674,7 +736,7 @@ $('af').addEventListener('submit',async e=>{
       if(/soundcloud\.com\/discover\//.test(full)){auto++;continue}
       const r=await resolveSC(full);if(r&&r.length)out.push(...r);
     }
-    b.disabled=false;songs=out;
+    b.disabled=false;b.classList.remove('busy');songs=out;
     if(!songs.length){msg(auto?'SoundCloud\'s auto-made playlists (like Your Playback or Weekly) can\'t be loaded. Add those songs to a playlist of your own and paste that link.':'Couldn\'t load that SoundCloud link. Make sure the playlist is public, then try again.');return}
   }
   addPl($('nm').value.trim()||'Playlist '+(P.filter(p=>!p.tmp).length+1),songs);$('tx').value='';$('nm').value='';openAdd(false);$('addb').hidden=false;
@@ -693,9 +755,10 @@ $('pls').addEventListener('change',e=>{const id=e.target.dataset.on;if(!id)retur
 $('pls').addEventListener('click',e=>{
   const b=e.target.closest('[data-del]');if(!b)return;
   if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tap again to remove';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='Remove'}},3500);return}
-  const id=b.dataset.del,p=P.find(x=>x.id===id);P=P.filter(x=>x.id!==id);
+  const id=b.dataset.del,p=P.find(x=>x.id===id),li=b.closest('li');if(li)li.classList.add('out');
+  setTimeout(()=>{P=P.filter(x=>x.id!==id);
   if(p&&p.tmp)p.songs.forEach(s=>{try{URL.revokeObjectURL(s[2])}catch(err){}});else delPl(id);
-  rebuild();draw();msg('Playlist removed.');
+  rebuild();draw();msg('Playlist removed.')},260);
 });
 
 /* ---------- account sync ---------- */
