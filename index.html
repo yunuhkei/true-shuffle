@@ -202,6 +202,7 @@ function scPlay(u,auto){
   if(!pw){
     const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='SoundCloud player';f.src=embed(u,auto);$('scw').appendChild(f);
     pw=SC.Widget(f);
+    pw.bind(SC.Widget.Events.FINISH,()=>{scOn=false;$('gol').textContent='Play'});
     pw.bind(SC.Widget.Events.FINISH,()=>pw.getCurrentSound(snd=>{if(!snd||isTarget(snd))next(true)}));
     pw.bind(SC.Widget.Events.PLAY,()=>{scOn=true;clearTimeout(scT);$('gol').textContent='Pause';fillMeta()});
     pw.bind(SC.Widget.Events.PAUSE,()=>{scOn=false;$('gol').textContent='Play'});
@@ -361,7 +362,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-22b';
+const APP_V='2026-12-22c';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
