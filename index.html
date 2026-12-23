@@ -161,6 +161,7 @@ body.playing .eq{display:flex}
 .busy{position:relative;color:transparent!important}
 .busy::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;border:2.5px solid #0b0b10;border-right-color:transparent;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.file.busy::after{border-color:var(--acc);border-right-color:transparent}
 #ms.out{animation:tout .25s forwards ease-in}
 @keyframes tout{to{opacity:0;transform:translate(-50%,12px)}}
 h2{font-size:26px;margin-bottom:12px}
@@ -215,7 +216,7 @@ details>div{padding-bottom:18px}
     <input type="text" id="nm" placeholder="Playlist name (optional)" aria-label="Playlist name" autocomplete="off">
     <div class="row">
       <button type="submit" class="pri" id="afb">Add</button>
-      <label class="file">Add audio files<input type="file" id="aud" accept="audio/*" multiple></label>
+      <label class="file" id="audl">Add song files<input type="file" id="aud" accept="audio/*" multiple></label>
       <label class="file">Import a file<input type="file" id="csv" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
     </div>
   </form>
@@ -227,6 +228,7 @@ details>div{padding-bottom:18px}
       <li style="--i:2"><span>3</span>Tap + Add songs, paste, tap Add</li>
     </ol>
     <p class="mut">Private playlists work too. Likes need to go in a playlist first.</p>
+    <p class="mut"><b>Song files</b> (like the ones in a Bass Booster app): tap + Add songs, name the playlist, tap Add song files and pick them. They stay saved on your phone.</p>
   </div>
 </div></section>
 
@@ -299,7 +301,21 @@ const safeJSON=(s,d)=>{try{return (JSON.parse(s)||d)}catch(e){return d}};
 const SAMPLE=[['Digital Love','Daft Punk'],['Pink + White','Frank Ocean'],['Good Days','SZA'],['The Less I Know the Better','Tame Impala'],['Money Trees','Kendrick Lamar'],['Dreams','Fleetwood Mac'],['Ms. Jackson','Outkast'],['Dark Red','Steve Lacy'],['On & On','Erykah Badu'],['Reptilia','The Strokes'],['Redbone','Childish Gambino'],['Chamber of Reflection','Mac DeMarco']];
 const NAMES={spotify:'Spotify',youtube:'YouTube',apple:'Apple Music',soundcloud:'SoundCloud',file:'Audio file',link:'Link'};
 const SVC={soundcloud:['SoundCloud',q=>'https://soundcloud.com/search/sounds?q='+encodeURIComponent(q)],spotify:['Spotify',q=>'https://open.spotify.com/search/'+encodeURIComponent(q)],ytm:['YouTube Music',q=>'https://music.youtube.com/search?q='+encodeURIComponent(q)],apple:['Apple Music',q=>'https://music.apple.com/us/search?term='+encodeURIComponent(q)],yt:['YouTube',q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q)]};
-const src=u=>!u?'':/^blob:/.test(u)?'file':/spotify\.com/.test(u)?'spotify':/youtu/.test(u)?'youtube':/apple\.com/.test(u)?'apple':/soundcloud/.test(u)?'soundcloud':'link';
+const src=u=>!u?'':/^(blob|idb):/.test(u)?'file':/spotify\.com/.test(u)?'spotify':/youtu/.test(u)?'youtube':/apple\.com/.test(u)?'apple':/soundcloud/.test(u)?'soundcloud':'link';
+/* ---------- song files saved on this phone (IndexedDB) ---------- */
+const IDB={db:null,
+  open(){return this.db||(this.db=new Promise((ok,no)=>{const r=indexedDB.open('trueshuffle',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))},
+  async put(k,v){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(v,k);t.oncomplete=()=>ok();t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})},
+  async get(k){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('files').objectStore('files').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})},
+  async del(k){const d=await this.open();return new Promise(ok=>{const t=d.transaction('files','readwrite');t.objectStore('files').delete(k);t.oncomplete=()=>ok();t.onerror=()=>ok()})}
+};
+const urlCache=new Map();
+async function blobURL(k){if(urlCache.has(k))return urlCache.get(k);let b=null;try{b=await IDB.get(k)}catch(e){}if(!b)return '';const x=URL.createObjectURL(b);urlCache.set(k,x);return x}
+const fileURL=u=>/^idb:/.test(u)?blobURL(u.slice(4)):Promise.resolve(u);
+const artURL=u=>/^idbart:/.test(u)?blobURL('art-'+u.slice(7)):Promise.resolve(u);
+let tagLib=null;
+function loadTags(){return tagLib||(tagLib=new Promise(ok=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js';s.onload=()=>ok(window.jsmediatags||null);s.onerror=()=>ok(null);document.head.appendChild(s)}))}
+function readTag(f){return new Promise(ok=>{const J=window.jsmediatags;if(!J)return ok(null);const t=setTimeout(()=>ok(null),8000);try{J.read(f,{onSuccess:r=>{clearTimeout(t);ok(r&&r.tags||null)},onError:()=>{clearTimeout(t);ok(null)}})}catch(e){clearTimeout(t);ok(null)}})}
 
 let P=[],S={cycle:[],pos:0,round:1},pref={svc:'soundcloud',spread:true},LIB=new Map(),col=null;
 const au=$('au'),go=$('go');
@@ -328,8 +344,8 @@ function isTarget(snd){
   return !!snd.user;
 }
 let skipAt=0,endFired=false,lastPos=0,lastAt=0,ourSeek=0,adOn=false,artFor='';
-const safeArt=u=>{u=String(u||'').replace('-large.','-t500x500.');return /^https:\/\/[^"'()\s<>\\]+$/.test(u)?u:''};
-function setArt(u){const a=safeArt(u),el=$('art');{const b=$('bg'),b2=$('bg2'),old=b.style.backgroundImage,nu=a?`url('${a}')`:'';if(old&&old!==nu){b2.style.backgroundImage=old;b2.classList.remove('fade');void b2.offsetWidth;b2.classList.add('fade')}}el.style.backgroundImage=a?`url('${a}')`:'';el.classList.toggle('has',!!a);$('bg').style.backgroundImage=a?`url('${a}')`:'';$('mth').style.backgroundImage=a?`url('${a}')`:''}
+const safeArt=u=>{u=String(u||'');if(/^idbart:/.test(u))u=urlCache.get('art-'+u.slice(7))||'';u=u.replace('-large.','-t500x500.');return /^(https|blob:https):\/\/[^"'()\s<>\\]+$/.test(u)?u:''};
+function setArt(u){if(/^idbart:/.test(u||'')&&!urlCache.has('art-'+u.slice(7))){const want=artFor;artURL(u).then(x=>{if(x&&artFor===want){setArt(u);updMS(x)}});u=''}const a=safeArt(u),el=$('art');{const b=$('bg'),b2=$('bg2'),old=b.style.backgroundImage,nu=a?`url('${a}')`:'';if(old&&old!==nu){b2.style.backgroundImage=old;b2.classList.remove('fade');void b2.offsetWidth;b2.classList.add('fade')}}el.style.backgroundImage=a?`url('${a}')`:'';el.classList.toggle('has',!!a);$('bg').style.backgroundImage=a?`url('${a}')`:'';$('mth').style.backgroundImage=a?`url('${a}')`:''}
 function keepArt(art){const c=LIB.get(S.cycle[S.pos]);if(!c||!art||c.art)return;c.art=art;for(const p of P){let ch=false;for(const x of p.songs)if(x[2]===c.u&&!x[5]){x[5]=art;ch=true}if(ch)savePl(p)}}
 /* The lock screen only gives SoundCloud's player 30-second skip buttons. When the song suddenly
    jumps forward or back and we didn't do it, treat it as next / previous song. */
@@ -522,8 +538,8 @@ function draw(auto){
     const left=n-S.pos-1,lt=left?`${left} to go before any repeats.`:'Last song of this round.';
     if(s.s==='file'){
       keepOff();au.hidden=true;go.removeAttribute('href');$('skw').hidden=false;
-      if(au.src!==s.u){au.src=s.u;setSeek(0,0,0)}
-      if(auto)au.play().catch(()=>{});
+      if(curFile!==s.u){curFile=s.u;setSeek(0,0,0);au.pause();fileURL(s.u).then(x=>{if(curFile!==s.u)return;if(!x){msg('That song file is missing. Remove the playlist and add it again.');return}au.src=x;if(auto)au.play().catch(()=>{})})}
+      else if(auto)au.play().catch(()=>{});
       $('gol').textContent=au.paused&&!auto?'Play':'Pause';
       $('hn').textContent=lt;
     }else if(s.s==='soundcloud'&&scPlay(s,auto)){
@@ -543,9 +559,10 @@ function draw(auto){
   $('qm').textContent=!s?'':rest>0?`+ ${rest} more in this round`:up.length?'':'Nothing left this round. Next starts a new shuffle.';
   $('qsub').textContent=s?`${n-S.pos-1} song${n-S.pos-1===1?'':'s'} left before anything repeats. Tap one to play it now.`:'';
   syncMini(s);
-  const plsH=P.map((p,k)=>`<li style="--i:${Math.min(k,10)}"${p.id===justAdded?' class="new"':''}><label class="sw"><input type="checkbox" data-on="${esc(p.id)}" ${p.on?'checked':''}><span><b>${esc(p.name)}</b><br><span class="mut">${p.songs.length} song${p.songs.length===1?'':'s'}${p.sample?' · sample, goes away when you add yours':p.tmp?' · until you close the app':''}</span></span></label>${p.sample?'':`<button class="del" data-del="${esc(p.id)}">Remove</button>`}</li>`).join('')||'<li class="mut">No playlists yet.</li>';
+  const plsH=P.map((p,k)=>`<li style="--i:${Math.min(k,10)}"${p.id===justAdded?' class="new"':''}><label class="sw"><input type="checkbox" data-on="${esc(p.id)}" ${p.on?'checked':''}><span><b>${esc(p.name)}</b><br><span class="mut">${p.songs.length} song${p.songs.length===1?'':'s'}${p.sample?' · sample, goes away when you add yours':p.tmp?' · until you close the app':p.files?' · saved on this phone':''}</span></span></label>${p.sample?'':`<button class="del" data-del="${esc(p.id)}">Remove</button>`}</li>`).join('')||'<li class="mut">No playlists yet.</li>';
   if(plsH!==lastPls){$('pls').innerHTML=plsH;lastPls=plsH;justAdded=''}
 }
+let curFile='';
 let mT=0,lastPls='',lastQl='',justAdded='';
 function nudge(id,c){const b=$(id);b.classList.remove(c);void b.offsetWidth;b.classList.add(c)}
 function msg(t){const m=$('ms');m.textContent=t;m.classList.remove('out');m.hidden=false;clearTimeout(mT);mT=setTimeout(()=>{m.classList.add('out');mT=setTimeout(()=>{m.hidden=true;m.classList.remove('out')},260)},3200)}
@@ -609,7 +626,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-23k';
+const APP_V='2026-12-23l';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -745,11 +762,30 @@ $('csv').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const songs=parse(await readFile(f));if(!songs.length)return msg('Couldn\'t find songs in that file.');addPl($('nm').value.trim()||f.name.replace(/\.[^.]+$/,''),songs);$('nm').value=''}catch(err){msg('Couldn\'t read that file.')}
 });
-$('aud').addEventListener('change',e=>{
+$('aud').addEventListener('change',async e=>{
   const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
-  let p=P.find(x=>x.id==='files');if(!p){P=P.filter(x=>!x.sample);p={id:'files',name:'Audio files on this device',on:true,tmp:true,songs:[]};P.push(p)}
-  for(const f of fs){const base=f.name.replace(/\.[^.]+$/,'').replace(/_/g,' '),sp=base.split(/\s+[-–—]\s+/);p.songs.push(sp.length>1?[sp.slice(1).join(' - ').trim(),sp[0].trim(),URL.createObjectURL(f)]:[base.trim(),'',URL.createObjectURL(f)])}
-  rebuild();draw();msg(`Added ${fs.length} audio file${fs.length===1?'':'s'}.`);
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(err){}
+  const name=$('nm').value.trim()||'My songs '+(P.filter(x=>x.files).length+1);
+  const p={id:'p'+Date.now().toString(36)+rnd(46656).toString(36),name,on:true,files:true,songs:[]};
+  const lbl=$('audl');lbl.classList.add('busy');
+  await loadTags();
+  let i=0,full=false;
+  for(const f of fs){
+    msg(`Saving song ${++i} of ${fs.length}…`);
+    const k='f'+Date.now().toString(36)+rnd(1e9).toString(36);
+    try{await IDB.put(k,f)}catch(err){full=true;break}
+    const base=f.name.replace(/\.[^.]+$/,'').replace(/_/g,' '),sp=base.split(/\s+[-–—]\s+/);
+    let t=sp.length>1?sp.slice(1).join(' - ').trim():base.trim(),a=sp.length>1?sp[0].trim():'',art='';
+    const tag=await readTag(f);
+    if(tag){if(tag.title)t=String(tag.title).trim();if(tag.artist)a=String(tag.artist).trim();
+      if(tag.picture&&tag.picture.data){try{await IDB.put('art-'+k,new Blob([new Uint8Array(tag.picture.data)],{type:tag.picture.format||'image/jpeg'}));art='idbart:'+k}catch(err){}}}
+    p.songs.push([t,a,'idb:'+k,'','',art]);
+  }
+  lbl.classList.remove('busy');
+  if(!p.songs.length){msg(full?'Your phone is out of space for songs.':'No songs were saved.');return}
+  P=P.filter(x=>!x.sample);P.push(p);justAdded=p.id;savePl(p);rebuild();draw();
+  $('nm').value='';openAdd(false);$('addb').hidden=false;
+  msg(full?`Saved ${p.songs.length} songs, then your phone ran out of space.`:`Saved ${p.songs.length} song${p.songs.length===1?'':'s'} to “${name}”.`);
 });
 $('pls').addEventListener('change',e=>{const id=e.target.dataset.on;if(!id)return;const p=P.find(x=>x.id===id);if(!p)return;p.on=e.target.checked;savePl(p);rebuild();draw()});
 $('pls').addEventListener('click',e=>{
@@ -758,6 +794,7 @@ $('pls').addEventListener('click',e=>{
   const id=b.dataset.del,p=P.find(x=>x.id===id),li=b.closest('li');if(li)li.classList.add('out');
   setTimeout(()=>{P=P.filter(x=>x.id!==id);
   if(p&&p.tmp)p.songs.forEach(s=>{try{URL.revokeObjectURL(s[2])}catch(err){}});else delPl(id);
+  if(p&&p.files){const used=new Set();for(const q of P)for(const x of q.songs)used.add(x[2]);for(const x of p.songs)if(/^idb:/.test(x[2])&&!used.has(x[2])){const k=x[2].slice(4);IDB.del(k);IDB.del('art-'+k);const c=urlCache.get(k);if(c){URL.revokeObjectURL(c);urlCache.delete(k)}}}
   rebuild();draw();msg('Playlist removed.')},260);
 });
 
