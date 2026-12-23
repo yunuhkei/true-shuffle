@@ -46,6 +46,7 @@ a{color:inherit}
 audio{width:100%;margin-top:20px}
 #scw{margin-top:20px;border-radius:14px;overflow:hidden;background:#fff}
 #scw iframe{display:block;width:100%;height:166px;border:0}
+.sco{display:inline-flex;align-items:center;min-height:44px;color:#fff;font-size:14px;opacity:.85}
 </style>
 <header class="np"><div class="w">
   <div class="top">
@@ -62,6 +63,7 @@ audio{width:100%;margin-top:20px}
   </div>
   <audio id="au" controls hidden></audio>
   <div id="scw" hidden></div>
+  <a id="sco" class="sco" target="_blank" rel="noopener" hidden>Open this song in SoundCloud</a>
   <div id="scr" aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"></div>
   <div class="bar" aria-hidden="true"><i id="pb"></i></div>
   <div class="hint" id="hn"></div>
@@ -182,7 +184,7 @@ const au=$('au'),go=$('go');
 const isSCList=u=>/on\.soundcloud\.com|soundcloud\.com\/[^\/?#]+\/(sets|likes)|soundcloud\.com\/[^\/?#]+\/?([?#]|$)/.test(u||'');
 const scOK=()=>!!(window.SC&&window.SC.Widget);
 const embed=(u,a)=>'https://w.soundcloud.com/player/?url='+encodeURIComponent(u)+'&auto_play='+(a?'true':'false')+'&visual=false&show_comments=false&hide_related=true&show_reposts=false&show_teaser=false&color=%231d3bff';
-let pw=null,pwUrl='';
+let pw=null,pwUrl='',scOn=false,scT=0;
 const path=u=>String(u||'').toLowerCase().replace(/^https?:\/\/(www\.|m\.)?/,'').replace(/[?#].*$/,'').replace(/\/+$/,'');
 /* true when the sound in the player is the song we asked for, not an ad */
 function isTarget(snd){
@@ -201,7 +203,8 @@ function scPlay(u,auto){
     const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='SoundCloud player';f.src=embed(u,auto);$('scw').appendChild(f);
     pw=SC.Widget(f);
     pw.bind(SC.Widget.Events.FINISH,()=>pw.getCurrentSound(snd=>{if(!snd||isTarget(snd))next(true)}));
-    pw.bind(SC.Widget.Events.PLAY,fillMeta);
+    pw.bind(SC.Widget.Events.PLAY,()=>{scOn=true;clearTimeout(scT);$('gol').textContent='Pause';fillMeta()});
+    pw.bind(SC.Widget.Events.PAUSE,()=>{scOn=false;$('gol').textContent='Play'});
   }else pw.load(u,{auto_play:!!auto,show_artwork:true,show_comments:false,callback:()=>{if(auto)pw.play()}});
   return true;
 }
@@ -266,7 +269,7 @@ function prev(){if(S.pos>0){S.pos--;save();draw(true)}}
 /* ---------- drawing ---------- */
 function draw(auto){
   const n=S.cycle.length,s=LIB.get(S.cycle[S.pos]);
-  if(!s||s.s!=='soundcloud'){$('scw').hidden=true;if(pw)try{pw.pause()}catch(e){}}
+  if(!s||s.s!=='soundcloud'){$('scw').hidden=true;$('sco').hidden=true;if(pw)try{pw.pause()}catch(e){}}
   $('pv').disabled=!s||S.pos===0;$('nx').disabled=!s;
   if(!s){$('tt').textContent='Add a playlist to start';$('ar').textContent='Tap + Add songs below.';$('mt').textContent='';go.hidden=true;au.hidden=true;au.pause();$('pb').style.width='0';$('hn').textContent=''}
   else{
@@ -282,13 +285,13 @@ function draw(auto){
       $('gol').textContent=au.paused&&!auto?'Play':'Pause';
       $('hn').textContent=lt;
     }else if(s.s==='soundcloud'&&scPlay(s.u,auto)){
-      au.pause();au.hidden=true;go.href=s.u;$('gol').textContent='Open in SoundCloud';
+      au.pause();au.hidden=true;go.removeAttribute('href');$('gol').textContent=scOn?'Pause':'Play';$('sco').href=s.u;$('sco').hidden=false;
       $('hn').textContent=lt+' If it doesn\'t start, tap play in the player.';
     }else{
       au.pause();au.hidden=true;
       go.href=s.u||SVC[pref.svc][1]((s.a?s.a+' ':'')+s.t);
       $('gol').textContent='Play on '+(s.u?NAMES[s.s]:SVC[pref.svc][0]);
-      $('hn').textContent=lt+' Opens in that app. Come back and tap next.';
+      $('hn').textContent=lt+(s.u?' This kind of link opens in its own app.':' This song was added by name, so it opens in '+SVC[pref.svc][0]+'. Paste SoundCloud links to play songs right here.');
     }
   }
   const up=S.cycle.slice(S.pos+1,S.pos+6);
@@ -358,7 +361,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-22a';
+const APP_V='2026-12-22b';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -373,7 +376,8 @@ setInterval(()=>checkUpdate(false),30*60*1000);
 /* ---------- events ---------- */
 $('nx').addEventListener('click',()=>{boost();next(true)});
 $('pv').addEventListener('click',()=>{boost();prev()});
-go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file'){e.preventDefault();boost();if(au.paused)au.play().catch(()=>{});else au.pause()}});
+go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);
+  if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn)pw.pause();else{pw.play();clearTimeout(scT);scT=setTimeout(()=>{if(!scOn)msg('Tap play in the SoundCloud player to start it.')},2000)}return}if(s&&s.s==='file'){e.preventDefault();boost();if(au.paused)au.play().catch(()=>{});else au.pause()}});
 au.addEventListener('play',()=>{$('gol').textContent='Pause';boost()});
 au.addEventListener('pause',()=>$('gol').textContent='Play');
 au.addEventListener('ended',()=>next(true));
