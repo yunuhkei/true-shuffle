@@ -209,8 +209,14 @@ function isTarget(snd){
   if(/^soundcloud\.com\//.test(t)&&snd.permalink_url){const a=t.replace(/\/s-[^\/]+$/,''),b=path(snd.permalink_url).replace(/\/s-[^\/]+$/,'');return a===b}
   return !!snd.user;
 }
-let skipAt=0;
-function startSkip(i){pendIdx=-1;skipAt=Date.now();pw.skip(i);watchStart()}
+let skipAt=0,endFired=false;
+function startSkip(i){
+  pendIdx=-1;skipAt=Date.now();pw.skip(i);watchStart();
+  const want=wantId;
+  // if the switch didn't take (phone locked), try again
+  setTimeout(()=>{if(want!==wantId||scOn&&curId===want)return;if(curId!==want)pw.skip(i);pw.play()},2500);
+  setTimeout(()=>{if(want!==wantId||scOn&&curId===want)return;pw.play()},5000);
+}
 function bindW(){
   const E=SC.Widget.Events;
   pw.bind(E.READY,()=>{const c=readyCb;readyCb=null;if(c)c()});
@@ -230,7 +236,12 @@ function bindW(){
     msState(true);if(isTarget(snd))updMS(snd.artwork_url);
     pw.getDuration(d=>{scDur=d||0});fillMeta();
   }));
-  pw.bind(E.PLAY_PROGRESS,e=>{if(drag||!e)return;if(!scDur)pw.getDuration(d=>{scDur=d||0});setSeek(e.relativePosition||0,e.currentPosition||0,scDur)});
+  pw.bind(E.PLAY_PROGRESS,e=>{
+    if(drag||!e)return;if(!scDur)pw.getDuration(d=>{scDur=d||0});
+    setSeek(e.relativePosition||0,e.currentPosition||0,scDur);
+    // switch to the next True Shuffle song just before this one ends, while the music is still playing
+    if(pwMode==='pl'&&!endFired&&scDur>5000&&curId===wantId&&(e.currentPosition||0)>=scDur-1200){endFired=true;next(true)}
+  });
   pw.bind(E.PAUSE,()=>{msState(false);scOn=false;$('gol').textContent='Play'});
   pw.bind(E.FINISH,()=>{scOn=false;$('gol').textContent='Play';
     pw.getCurrentSound(snd=>{
@@ -260,6 +271,7 @@ function scPlay(s,auto){
   if(!scOK()||!s||!s.u)return false;
   $('scw').hidden=false;pwUrl=s.u;
   if(!(s.pl&&s.sid)){trackPlay(s,auto);return true}
+  if(wantId!==s.sid)endFired=false;
   wantId=s.sid;
   if(pwMode==='pl'&&pwPl===s.pl&&plIds.length){
     const i=plIds.indexOf(wantId);
@@ -445,7 +457,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-23d';
+const APP_V='2026-12-23e';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
