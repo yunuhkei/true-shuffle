@@ -56,20 +56,16 @@ audio{width:100%;margin-top:20px}
 .bar{display:none}
 .sco{display:inline-flex;align-items:center;gap:6px;min-height:36px;color:#fff;font-size:12px;opacity:.6;text-decoration:none;margin-top:6px}
 </style>
-<header class="np"><div id="bg"></div><div class="w">
+<section class="view np on" id="v-now"><div id="bg"></div><div class="w">
   <div class="top">
     <div class="logo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>True Shuffle</div>
     <span class="sync" id="sy">Saved on this device</span>
   </div>
   <div id="art" role="img" aria-label="Cover art"><svg viewBox="0 0 24 24" width="72" height="72" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></div>
-  <div class="ti">
+  <div class="ti" id="tti">
     <h1 id="tt">Loading…</h1>
     <div id="ar"></div>
   </div>
-  <audio id="au" hidden></audio>
-  <div id="scw" hidden></div>
-  <div id="scr" aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"></div>
-  <div class="bar" aria-hidden="true"><i id="pb"></i></div>
   <div class="seek" id="skw" hidden><input type="range" id="sk" min="0" max="1000" value="0" step="1" aria-label="Position in song"><div class="tm"><span id="tc">0:00</span><span id="td">0:00</span></div></div>
   <div class="ctl">
     <button class="rb" id="pv" aria-label="Previous song"><svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor" aria-hidden="true"><path d="M19 5v14L9 12zM4.5 5H7v14H4.5z"/></svg></button>
@@ -79,11 +75,40 @@ audio{width:100%;margin-top:20px}
   <div class="meta" id="mt"></div>
   <div class="hint" id="hn"></div>
   <a id="sco" class="sco" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Open in SoundCloud</a>
-</div></header>
+</div></section>
 
 <style>
-main{max-width:680px;margin:0 auto;padding:0 18px 40px}
-main section{padding:26px 0;border-bottom:1px solid var(--line)}
+.view{display:none;min-height:100vh;min-height:100dvh;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.view.on{display:block;animation:vin .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes vin{from{opacity:0;transform:translateY(10px)}}
+.pad{max-width:680px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18px 0}
+.card{background:var(--soft);border-radius:16px;padding:14px 16px;margin:14px 0}
+.card h3{font-size:18px;margin-bottom:8px}
+#dbg{font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:220px;overflow:auto;background:#0b0b10;border-radius:10px;padding:10px;margin:8px 0 0;color:#cfd3e6}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:rgba(16,16,22,.82);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border-top:1px solid rgba(255,255,255,.08)}
+#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;border-radius:12px;padding:6px 0;min-height:50px;color:var(--mut);font-size:11px;font-weight:600;transition:color .2s}
+#tabs button.on{color:#fff}
+#tabs button.on svg{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{40%{transform:scale(1.18)}}
+#mini{position:fixed;left:8px;right:8px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:7;display:flex;align-items:center;gap:10px;padding:8px;border:0;border-radius:14px;background:rgba(38,40,62,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 10px 30px rgba(0,0,0,.45);text-align:left;color:#fff;animation:mup .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes mup{from{opacity:0;transform:translateY(20px)}}
+#mini .th{width:42px;height:42px}
+.mi{flex:1;min-width:0;display:flex;flex-direction:column}
+.mi b,.mi span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi b{font-size:15px}.mi span{font-size:13px;opacity:.65}
+.mb{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none}
+.mb:active{transform:scale(.88)}
+#engine #scw.show{position:fixed;left:12px;right:12px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:20;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+/* now playing motion */
+#art{transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s}
+body:not(.playing) #art{transform:scale(.88);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.swap{animation:swap .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes swap{from{opacity:0;transform:translateX(24px)}}
+#art.swap{animation:swapa .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes swapa{from{opacity:0;transform:scale(.8)}}
+ol.q li{animation:rin .35s both cubic-bezier(.2,.8,.2,1);animation-delay:calc(var(--i,0)*30ms)}
+@keyframes rin{from{opacity:0;transform:translateY(8px)}}
+.v-now-pad{}
 h2{font-size:26px;margin-bottom:12px}
 ol.q,ul.pls{list-style:none;margin:0;padding:0}
 ol.q li{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center;cursor:pointer;min-height:60px}
@@ -119,14 +144,14 @@ details>div{padding-bottom:18px}
 .lbl{font-weight:600;margin:14px 0 2px}
 .how p{margin:0 0 12px}
 </style>
-<main>
-<section>
+<section class="view" id="v-queue"><div class="pad">
   <h2>Up next</h2>
+  <p class="mut" id="qsub"></p>
   <ol class="q" id="ql"></ol>
   <div class="more" id="qm"></div>
-</section>
+</div></section>
 
-<section id="library">
+<section class="view" id="v-lists"><div class="pad" id="library">
   <h2>Playlists</h2>
   <ul class="pls" id="pls"></ul>
   <div class="row"><button id="addb" class="pri" aria-expanded="false">+ Add songs</button></div>
@@ -140,15 +165,25 @@ details>div{padding-bottom:18px}
       <label class="file">Import a file<input type="file" id="csv" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
     </div>
   </form>
-</section>
+  <div class="card how">
+    <h3>How to add songs</h3>
+    <p><b>SoundCloud:</b> open a playlist in the SoundCloud app, tap Share › Copy link, paste it in. Likes need to go in a playlist first.</p>
+    <p><b>Spotify:</b> on a computer, click a song in the playlist, press Ctrl+A then Ctrl+C, and paste.</p>
+    <p><b>Anything else:</b> paste song links, or type "Artist - Song", one per line.</p>
+  </div>
+</div></section>
 
-<details>
-  <summary>Settings</summary>
-  <div>
-    <div class="row"><button id="rs">Shuffle again from scratch</button></div>
+<section class="view" id="v-set"><div class="pad">
+  <h2>Settings</h2>
+  <div class="card">
+    <div class="row" style="margin-top:0"><button id="rs">Shuffle again from scratch</button></div>
+    <label class="sw"><input type="checkbox" id="spr"> No same artist twice in a row</label>
+  </div>
+  <div class="card">
     <div class="lbl">Volume boost (your audio files)</div>
     <div class="row" style="margin-top:0"><input type="range" id="vb" min="100" max="300" step="10" value="100" aria-label="Volume boost for audio files"><b id="vbl">100%</b></div>
-    <label class="sw"><input type="checkbox" id="spr"> No same artist twice in a row</label>
+  </div>
+  <div class="card">
     <div class="lbl">Open songs added by name in</div>
     <select id="svc" aria-label="Music app for songs without a link">
       <option value="soundcloud">SoundCloud</option><option value="spotify">Spotify</option><option value="ytm">YouTube Music</option><option value="apple">Apple Music</option><option value="yt">YouTube</option>
@@ -156,22 +191,40 @@ details>div{padding-bottom:18px}
     <div class="row"><button id="cp">Copy the shuffled order</button></div>
     <textarea id="cpo" readonly hidden aria-label="Shuffled order to copy"></textarea>
   </div>
-</details>
-
-<details>
-  <summary>How to add songs</summary>
-  <div class="how">
-    <p><b>SoundCloud:</b> open a playlist in the SoundCloud app, tap Share › Copy link, paste it in. Likes need to go in a playlist first.</p>
-    <p><b>Spotify:</b> on a computer, click a song in the playlist, press Ctrl+A then Ctrl+C, and paste.</p>
-    <p><b>Anything else:</b> paste song links, or type "Artist - Song", one per line.</p>
-    <p class="mut">Every song plays once before anything repeats. Audio files you add are kept until you close the app.</p>
+  <div class="card">
+    <div class="lbl">Troubleshooting log</div>
+    <p class="mut">Shows what the lock screen buttons send to the app.</p>
+    <pre id="dbg">Nothing yet.</pre>
+    <div class="row"><button id="dbgc">Clear log</button></div>
   </div>
-</details>
-</main>
+  <p class="mut" style="text-align:center;margin-top:20px">Every song plays once before anything repeats.</p>
+</div></section>
+
+<button id="mini" hidden aria-label="Open now playing">
+  <span class="th" id="mth"></span>
+  <span class="mi"><b id="mtt"></b><span id="mar"></span></span>
+  <span class="mb" id="mpl" role="button" aria-label="Play or pause"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path id="mpi" d="M7 4v16l13-8z"/></svg></span>
+  <span class="mb" id="mnx" role="button" aria-label="Next song"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M5 5v14l10-7zM17 5h2.5v14H17z"/></svg></span>
+</button>
+
+<nav id="tabs" role="tablist">
+  <button data-tab="now" class="on" role="tab"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/></svg><span>Now Playing</span></button>
+  <button data-tab="queue" role="tab"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8M19 15v6M16 18h6"/></svg><span>Up Next</span></button>
+  <button data-tab="lists" role="tab"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Playlists</span></button>
+  <button data-tab="set" role="tab"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Settings</span></button>
+</nav>
+
+<div id="engine" aria-hidden="true">
+  <audio id="au" hidden></audio>
+  <div id="scw" hidden></div>
+  <div id="scr" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"></div>
+  <div class="bar"><i id="pb"></i></div>
+</div>
 
 <style>
 #upd{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);background:var(--acc);color:#0c0e13;border:0;z-index:10;box-shadow:0 6px 24px rgba(0,0,0,.25)}
-#ms{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:15px;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:9}
+#ms{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));animation:tin .3s cubic-bezier(.2,.8,.2,1);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:15px;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:9}
+@keyframes tin{from{opacity:0;transform:translate(-50%,12px)}}
 </style>
 <div id="ms" role="status" hidden></div>
 <button id="upd" hidden>New version ready · tap to update</button>
@@ -218,7 +271,7 @@ function isTarget(snd){
 }
 let skipAt=0,endFired=false,lastPos=0,lastAt=0,ourSeek=0,adOn=false,artFor='';
 const safeArt=u=>{u=String(u||'').replace('-large.','-t500x500.');return /^https:\/\/[^"'()\s<>\\]+$/.test(u)?u:''};
-function setArt(u){const a=safeArt(u),el=$('art');el.style.backgroundImage=a?`url('${a}')`:'';el.classList.toggle('has',!!a);$('bg').style.backgroundImage=a?`url('${a}')`:''}
+function setArt(u){const a=safeArt(u),el=$('art');el.style.backgroundImage=a?`url('${a}')`:'';el.classList.toggle('has',!!a);$('bg').style.backgroundImage=a?`url('${a}')`:'';$('mth').style.backgroundImage=a?`url('${a}')`:''}
 function keepArt(art){const c=LIB.get(S.cycle[S.pos]);if(!c||!art||c.art)return;c.art=art;for(const p of P){let ch=false;for(const x of p.songs)if(x[2]===c.u&&!x[5]){x[5]=art;ch=true}if(ch)savePl(p)}}
 /* The lock screen only gives SoundCloud's player 30-second skip buttons. When the song suddenly
    jumps forward or back and we didn't do it, treat it as next / previous song. */
@@ -227,8 +280,8 @@ function jumpCheck(p){
   if(adOn||(wantId&&curId!==wantId)||now-skipAt<3000||now-ourSeek<3000){lastPos=p;lastAt=now;return}
   if(lastAt){
     const ahead=p-lastPos-(now-lastAt);
-    if(ahead>6000){lastAt=0;skipAt=now;next(true);return}
-    if(lastPos-p>1500){lastAt=0;skipAt=now;if(S.pos>0)prev();else{pw.seekTo(0)}return}
+    if(ahead>6000){dbg('jump +'+Math.round(ahead/1000)+'s → next song');lastAt=0;skipAt=now;next(true);return}
+    if(lastPos-p>1500){dbg('jump back '+Math.round((lastPos-p)/1000)+'s → previous song');lastAt=0;skipAt=now;if(S.pos>0)prev();else{pw.seekTo(0)}return}
   }
   lastPos=p;lastAt=now;
 }
@@ -245,7 +298,7 @@ function bindW(){
   pw.bind(E.PLAY,()=>pw.getCurrentSound(snd=>{
     if(!snd)return;
     if(snd.kind&&snd.kind!=='track'){adOn=true;scOn=true;clearTimeout(scT);$('gol').textContent='Pause';return} // an ad
-    const id=String(snd.id);curId=id;
+    const id=String(snd.id);curId=id;dbg('playing: '+(snd.title||id).slice(0,40));
     if(pwMode==='pl'&&wantId&&id!==wantId){
       if(Date.now()-skipAt<4000)return; // still landing on the song we just picked
       // SoundCloud moved on by itself (song ended, or lock-screen skip): force the True Shuffle song
@@ -267,7 +320,7 @@ function bindW(){
     if(pwMode==='pl'&&!endFired&&scDur>5000&&curId===wantId&&(e.currentPosition||0)>=scDur-1200){endFired=true;next(true)}
   });
   pw.bind(E.PAUSE,()=>{lastAt=0;msState(false);scOn=false;$('gol').textContent='Play'});
-  pw.bind(E.SEEK,e=>{if(e)jumpCheck(e.currentPosition||0)});
+  pw.bind(E.SEEK,e=>{dbg('SoundCloud seek to '+fmt(e&&e.currentPosition));if(e)jumpCheck(e.currentPosition||0)});
   pw.bind(E.FINISH,()=>{scOn=false;$('gol').textContent='Play';
     pw.getCurrentSound(snd=>{
       if(snd&&snd.kind&&snd.kind!=='track')return;
@@ -387,7 +440,7 @@ function prev(){if(S.pos>0){S.pos--;save();draw(true)}}
 
 /* ---------- drawing ---------- */
 function draw(auto){
-  {const c=LIB.get(S.cycle[S.pos]);if(!c||c.id!==artFor){artFor=c?c.id:'';setArt(c?c.art:'')}}
+  {const c=LIB.get(S.cycle[S.pos]);if(!c||c.id!==artFor){const had=!!artFor;artFor=c?c.id:'';setArt(c?c.art:'');if(had)for(const el of [$('art'),$('tti')]){el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap')}}}
   setTimeout(()=>updMS(),0);
   const n=S.cycle.length,s=LIB.get(S.cycle[S.pos]);
   if(!s||(s.s!=='soundcloud'&&s.s!=='file'))$('skw').hidden=true;
@@ -416,10 +469,12 @@ function draw(auto){
       $('hn').textContent=lt+(s.u?' This kind of link opens in its own app.':' This song was added by name, so it opens in '+SVC[pref.svc][0]+'. Paste SoundCloud links to play songs right here.');
     }
   }
-  const up=S.cycle.slice(S.pos+1,S.pos+6);
-  $('ql').innerHTML=up.map((id,i)=>{const x=LIB.get(id);if(!x)return '';const a=safeArt(x.art);return `<li data-q="${i+1}"><span class="th"${a?` style="background-image:url('${a}')"`:''}></span><span class="st"><b>${esc(x.t)}</b><span>${esc(x.a||'Unknown artist')}</span></span></li>`}).join('');
+  const up=S.cycle.slice(S.pos+1,S.pos+101);
+  $('ql').innerHTML=up.map((id,i)=>{const x=LIB.get(id);if(!x)return '';const a=safeArt(x.art);return `<li data-q="${i+1}" style="--i:${Math.min(i,14)}"><span class="th"${a?` style="background-image:url('${a}')"`:''}></span><span class="st"><b>${esc(x.t)}</b><span>${esc(x.a||'Unknown artist')}</span></span></li>`}).join('');
   const rest=n-S.pos-1-up.length;
   $('qm').textContent=!s?'':rest>0?`+ ${rest} more in this round`:up.length?'':'Nothing left this round. Next starts a new shuffle.';
+  $('qsub').textContent=s?`${n-S.pos-1} song${n-S.pos-1===1?'':'s'} left before anything repeats. Tap one to play it now.`:'';
+  syncMini(s);
   $('pls').innerHTML=P.map(p=>`<li><label class="sw"><input type="checkbox" data-on="${esc(p.id)}" ${p.on?'checked':''}><span><b>${esc(p.name)}</b><br><span class="mut">${p.songs.length} song${p.songs.length===1?'':'s'}${p.sample?' · sample, goes away when you add yours':p.tmp?' · until you close the app':''}</span></span></label>${p.sample?'':`<button class="del" data-del="${esc(p.id)}">Remove</button>`}</li>`).join('')||'<li class="mut">No playlists yet.</li>';
 }
 let mT=0;
@@ -484,7 +539,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-23f';
+const APP_V='2026-12-23g';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -509,8 +564,10 @@ function updMS(art){
 const msState=p=>{try{if(MS)MS.playbackState=p?'playing':'paused'}catch(e){}};
 if(MS){
   const H=(a,f)=>{try{MS.setActionHandler(a,f)}catch(e){}};
-  H('nexttrack',()=>{boost();next(true)});
-  H('previoustrack',()=>{boost();prev()});
+  H('nexttrack',()=>{dbg('lock screen: next');boost();next(true)});
+  H('seekforward',()=>{dbg('lock screen: skip forward');boost();next(true)});
+  H('seekbackward',()=>{dbg('lock screen: skip back');boost();prev()});
+  H('previoustrack',()=>{dbg('lock screen: previous');boost();prev()});
   H('play',()=>{const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.play().catch(()=>{});else if(pw)scResume()});
   H('pause',()=>{au.pause();if(pw)pw.pause()});
   H('seekto',e=>{if(!e||e.seekTime==null)return;const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.currentTime=e.seekTime;else if(pw){ourSeek=Date.now();pw.seekTo(e.seekTime*1000)}});
@@ -521,8 +578,37 @@ const curSong=()=>LIB.get(S.cycle[S.pos]);
 $('sk').addEventListener('input',()=>{drag=true;const s=curSong(),r=$('sk').value/1000,d=s&&s.s==='file'?(au.duration||0)*1000:scDur;$('tc').textContent=fmt(r*d)});
 $('sk').addEventListener('change',()=>{const s=curSong(),r=$('sk').value/1000;if(s&&s.s==='file'){if(au.duration)au.currentTime=r*au.duration}else if(pw&&scDur){ourSeek=Date.now();pw.seekTo(r*scDur)}drag=false});
 au.addEventListener('timeupdate',()=>{if(au.duration)setSeek(au.currentTime/au.duration,au.currentTime*1000,au.duration*1000)});
+/* ---------- tabs ---------- */
+let tab='now';const tabY={};
+function showTab(t){
+  if(!$('v-'+t))t='now';
+  tabY[tab]=window.scrollY;
+  for(const v of document.querySelectorAll('.view'))v.classList.toggle('on',v.id==='v-'+t);
+  for(const b of document.querySelectorAll('#tabs button')){const on=b.dataset.tab===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}
+  tab=t;window.scrollTo(0,tabY[t]||0);
+  try{localStorage.setItem('ts-tab',t)}catch(e){}
+  syncMini(LIB.get(S.cycle[S.pos]));
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)});
+/* ---------- mini player ---------- */
+function syncMini(s){
+  $('mini').hidden=!s||tab==='now';
+  if(!s)return;$('mtt').textContent=s.t;$('mar').textContent=s.a||'';
+}
+$('mini').addEventListener('click',e=>{
+  if(e.target.closest('#mpl')){go.click();return}
+  if(e.target.closest('#mnx')){$('nx').click();return}
+  showTab('now');
+});
+new MutationObserver(()=>{const p=$('gol').textContent==='Pause';document.body.classList.toggle('playing',p);$('mpi').setAttribute('d',p?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4v16l13-8z')}).observe($('gol'),{childList:true,characterData:true,subtree:true});
+/* ---------- troubleshooting log ---------- */
+let DBG=[];try{DBG=JSON.parse(localStorage.getItem('ts-dbg')||'[]')}catch(e){}
+function dbg(m){const d=new Date();DBG.push(d.toTimeString().slice(0,8)+'  '+m);DBG=DBG.slice(-40);$('dbg').textContent=DBG.join('\n')||'Nothing yet.';try{localStorage.setItem('ts-dbg',JSON.stringify(DBG))}catch(e){}}
+if(DBG.length)$('dbg').textContent=DBG.join('\n');
+$('dbgc').addEventListener('click',()=>{DBG=[];dbg('log cleared')});
+document.addEventListener('visibilitychange',()=>dbg(document.hidden?'app in background':'app back on screen'));
 /* tap a song in Up next to play it now */
-$('ql').addEventListener('click',e=>{const li=e.target.closest('[data-q]');if(!li)return;const k=+li.dataset.q,j=S.pos+k;if(j>=S.cycle.length)return;const [id]=S.cycle.splice(j,1);S.cycle.splice(S.pos+1,0,id);boost();next(true)});
+$('ql').addEventListener('click',e=>{const li=e.target.closest('[data-q]');if(!li)return;const k=+li.dataset.q,j=S.pos+k;if(j>=S.cycle.length)return;const [id]=S.cycle.splice(j,1);S.cycle.splice(S.pos+1,0,id);boost();next(true);showTab('now')});
 /* ---------- events ---------- */
 $('nx').addEventListener('click',()=>{boost();next(true)});
 $('pv').addEventListener('click',()=>{boost();prev()});
@@ -604,7 +690,8 @@ const L=lsLoad();
 if(L&&L.P&&L.P.length){P=L.P;S=L.S||S;pref=Object.assign(pref,L.pref||{})}
 else P=[{id:'sample',name:'Sample mix',on:true,sample:true,tmp:true,songs:SAMPLE.map(([t,a])=>[t,a,''])}];
 setPrefUI();rebuild();draw();connect();
-if(!real()){openAdd(true);$('addb').hidden=true}
+{let t='now';try{t=localStorage.getItem('ts-tab')||'now'}catch(e){}showTab(t)}
+if(!real()){openAdd(true);$('addb').hidden=true;showTab('lists')}
 
 }
 </script>
