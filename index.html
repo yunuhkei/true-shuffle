@@ -191,7 +191,7 @@ function isTarget(snd){
   if(snd.kind&&snd.kind!=='track')return false;
   const t=path(pwUrl),m=t.match(/^api\.soundcloud\.com\/tracks\/(\d+)/);
   if(m)return String(snd.id)===m[1];
-  if(/^soundcloud\.com\//.test(t)&&snd.permalink_url)return path(snd.permalink_url)===t;
+  if(/^soundcloud\.com\//.test(t)&&snd.permalink_url){const a=t.replace(/\/s-[^\/]+$/,''),b=path(snd.permalink_url).replace(/\/s-[^\/]+$/,'');return a===b}
   return !!snd.user;
 }
 function scPlay(u,auto){
@@ -369,7 +369,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-22f';
+const APP_V='2026-12-22g';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
