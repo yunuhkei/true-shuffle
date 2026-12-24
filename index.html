@@ -22,7 +22,27 @@ button{cursor:pointer;min-height:44px;border-radius:999px;border:1px solid var(-
 a{color:inherit}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+#splash{position:fixed;inset:0;z-index:100;background:#0b0b10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;transition:opacity .45s ease,visibility .45s;animation:splashAuto .01s 3.5s forwards}
+#splash.out{opacity:0;visibility:hidden}
+#splash.out .sp-tile{transform:scale(1.15)}
+@keyframes splashAuto{to{opacity:0;visibility:hidden}}
+.sp-tile{width:104px;height:104px;border-radius:24px;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#4a4fd6 0%,#262a7a 55%,#14152a 100%);box-shadow:0 20px 50px rgba(60,70,220,.35),inset 0 0 0 1px rgba(255,255,255,.08);animation:spIn .6s cubic-bezier(.2,1.4,.4,1) both;transition:transform .45s ease}
+.sp-tile path{stroke-dasharray:1;stroke-dashoffset:1;animation:spDraw .7s .25s cubic-bezier(.6,0,.2,1) forwards}
+.sp-tile path:nth-child(2){animation-delay:.4s}.sp-tile path:nth-child(3){animation-delay:.55s}
+.sp-glow{position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(75,99,255,.28),transparent 65%);animation:spPulse 1.6s ease-in-out infinite}
+.sp-name{font-size:24px;font-weight:800;letter-spacing:-.02em;animation:spUp .5s .55s both cubic-bezier(.2,.8,.2,1)}
+.sp-tag{font-size:14px;color:var(--mut);margin-top:-12px;animation:spUp .5s .7s both cubic-bezier(.2,.8,.2,1)}
+.sp-dots{display:flex;gap:6px;margin-top:6px;animation:spUp .4s .85s both}
+.sp-dots i{width:6px;height:6px;border-radius:50%;background:#ffe14a;animation:spDot 1s ease-in-out infinite}
+.sp-dots i:nth-child(2){animation-delay:.15s}.sp-dots i:nth-child(3){animation-delay:.3s}
+@keyframes spIn{from{opacity:0;transform:scale(.6) rotate(-12deg)}}
+@keyframes spDraw{to{stroke-dashoffset:0}}
+@keyframes spPulse{50%{transform:scale(1.15);opacity:.6}}
+@keyframes spUp{from{opacity:0;transform:translateY(10px)}}
+@keyframes spDot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.sp-tile path{stroke-dashoffset:0}#splash{animation:none}}
+</style><script>window.__t0=Date.now()</script></head><body>
+<div id="splash" aria-hidden="true"><div class="sp-glow"></div><div class="sp-tile"><svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M4 20 21 3M16 3h5v5"/><path pathLength="1" d="M4 4l5 5"/><path pathLength="1" d="M15 15l6 6M21 16v5h-5"/></svg></div><div class="sp-name">True Shuffle</div><div class="sp-tag">Every song once before any repeats</div><div class="sp-dots"><i></i><i></i><i></i></div></div>
 
 <style>
 .np{position:relative;overflow:hidden;color:#fff;padding:max(12px,env(safe-area-inset-top)) 0 26px;background:#14152a}
@@ -803,7 +823,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-24d';
+const APP_V='2026-12-24e';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -1126,4 +1146,5 @@ select,input[type=text],input[type=url],textarea{border-radius:12px;border-color
 .srch{border-radius:12px;background:rgba(255,255,255,.07)}
 .chips a{background:rgba(255,255,255,.08)}
 </style>
+<script>(function(){var sp=document.getElementById('splash');if(!sp)return;var t0=window.__t0||Date.now();function hide(){var wait=Math.max(0,1500-(Date.now()-t0));setTimeout(function(){sp.classList.add('out');setTimeout(function(){sp.remove()},500)},wait)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hide);else hide()})();</script>
 </body></html>
