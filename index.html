@@ -757,18 +757,19 @@ const ELSE=['soundcloud','yt','spotify','ytm','apple'];
 let lastTo='';
 function elseUI(raw){
   $('qch').innerHTML=ELSE.map((k,i)=>`<a href="${esc(SVC[k][1](raw))}" target="_blank" rel="noopener" style="--i:${i}">${SVC[k][0]}</a>`).join('');
-  const mine=P.filter(p=>!p.tmp&&!p.sample),v=$('qto').value||lastTo;
+  const mine=P.filter(p=>!p.tmp&&!p.sample),v=lastTo||$('qto').value;
   const opts=mine.map(p=>`<option value="${esc(p.id)}">Add to: ${esc(p.name)}</option>`).join('')+(mine.some(p=>p.name==='Added songs')?'':'<option value="new">Add to: new playlist “Added songs”</option>');
   if($('qto').innerHTML!==opts){$('qto').innerHTML=opts;if(v&&[...$('qto').options].some(o=>o.value===v))$('qto').value=v}
 }
 function withTimeout(pr,ms){return Promise.race([pr,new Promise(ok=>setTimeout(()=>ok(null),ms))])}
 async function nameLink(u){
   try{
-    if(/youtu\.?be/.test(u)){const r=await withTimeout(fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u)),6000);if(r&&r.ok){const j=await r.json();let t=String(j.title||''),a=String(j.author_name||'').replace(/\s*-\s*Topic$|VEVO$/i,'').trim();const sp=t.split(/\s+[-–—]\s+/);if(sp.length>=2){a=sp[0];t=sp.slice(1).join(' - ')}t=t.replace(/\s*[\(\[](official|lyric|audio|music|visuali)[^\)\]]*[\)\]]/ig,'').trim();if(t)return [t,a]}}
-    if(/spotify\.com/.test(u)){const r=await withTimeout(fetch('https://open.spotify.com/oembed?url='+encodeURIComponent(u)),6000);if(r&&r.ok){const j=await r.json();if(j.title)return [String(j.title),'']}}
+    if(/youtu\.?be/.test(u)){const r=await withTimeout(fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u)),6000);if(r&&r.ok){const j=await r.json();let t=String(j.title||''),a=String(j.author_name||'').replace(/\s*-\s*Topic$|VEVO$/i,'').trim();const sp=t.split(/\s+[-–—]\s+/);if(sp.length>=2){a=sp[0];t=sp.slice(1).join(' - ')}t=t.replace(/\s*[\(\[](official|lyric|audio|music|visuali|video|4k|hd|hq)[^\)\]]*[\)\]]/ig,'').trim();if(t)return [t,a,String(j.thumbnail_url||'')]}}
+    if(/spotify\.com/.test(u)){const r=await withTimeout(fetch('https://open.spotify.com/oembed?url='+encodeURIComponent(u)),6000);if(r&&r.ok){const j=await r.json();if(j.title)return [String(j.title),'',String(j.thumbnail_url||'')]}}
   }catch(e){}
   return null;
 }
+$('qto').addEventListener('change',e=>{lastTo=e.target.value});
 $('qpaste').addEventListener('click',async()=>{
   try{const t=await navigator.clipboard.readText();if(t&&t.trim()){$('qlk').value=t.trim();return}}catch(e){}
   $('qlk').focus();msg('Tap and hold in the box, then tap Paste.');
@@ -783,7 +784,7 @@ $('qadd').addEventListener('click',async()=>{
     songs=await expandAll(songs);if(!songs||!songs.length)return;
     if(songs.length===1&&/^(YouTube|Spotify|Apple Music|SoundCloud) song \d+$|^Song \d+$/.test(songs[0][0])){
       const nm=await nameLink(songs[0][2]);
-      if(nm)songs[0]=[nm[0],nm[1],songs[0][2]];
+      if(nm)songs[0]=nm[2]?[nm[0],nm[1],songs[0][2],'','',nm[2]]:[nm[0],nm[1],songs[0][2]];
       else if(query){const sp=query.split(/\s+[-–—]\s+/);songs[0]=sp.length>=2?[sp.slice(1).join(' - '),sp[0],songs[0][2]]:[query.replace(/\b\w/g,c=>c.toUpperCase()),'',songs[0][2]]}
     }
     const to=$('qto').value;lastTo=to;
@@ -795,7 +796,7 @@ $('qadd').addEventListener('click',async()=>{
       p.songs.push(...fresh);p.on=true;savePl(p);rebuild();draw();
       msg(`Added ${fresh.length===1?'“'+fresh[0][0]+'”':fresh.length+' songs'} to “${p.name}”.`);
     }
-    $('qlk').value='';elseUI($('q').value.trim());
+    $('qlk').value='';runSearch();
   }finally{b.disabled=false;b.classList.remove('busy')}
 });
 $('vb').addEventListener('input',e=>{pref.boost=+e.target.value;$('vbl').textContent=pref.boost+'%';boost();save()});
@@ -804,7 +805,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-24b';
+const APP_V='2026-12-24c';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
