@@ -75,6 +75,7 @@ audio{width:100%;margin-top:20px}
   </div>
   <div class="meta" id="mt"></div>
   <div class="hint" id="hn"></div>
+  <div class="slpi" id="slpi" hidden></div>
   <a id="sco" class="sco" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>Open in SoundCloud</a>
 </div></section>
 
@@ -168,6 +169,15 @@ body.playing .eq{display:flex}
 .srch input::-webkit-search-cancel-button{display:none}
 .srch button{border:0;background:none;min-height:40px;padding:0 10px;color:var(--acc);animation:rin .25s both}
 mark{background:none;color:var(--acc);font-weight:800}
+.else{border-top:1px solid var(--line);margin-top:16px;padding-top:4px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chips a{display:inline-flex;align-items:center;min-height:44px;padding:0 15px;border-radius:22px;background:var(--soft);color:var(--ink);font-weight:600;font-size:15px;text-decoration:none;animation:rin .3s both cubic-bezier(.2,.8,.2,1);animation-delay:calc(var(--i,0)*40ms);transition:transform .14s cubic-bezier(.3,1.4,.5,1)}
+.chips a:active{transform:scale(.94)}
+.else .row input{flex:1;min-width:0}.else .row select{flex:1;width:auto;min-width:0}
+.eqr{display:flex;align-items:center;gap:10px}.eqr span{width:4.4em;font-size:14px;color:var(--mut)}.eqr b{min-width:3.6em;text-align:right;font-size:14px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.seg button{flex:1 1 auto;min-width:58px;padding-left:10px;padding-right:10px}.seg button.on{background:var(--acc);color:#0b0b10;border-color:transparent}
+ol.stat{list-style:none;margin:4px 0 8px;padding:0}ol.stat li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}ol.stat b{color:var(--acc)}
+.slpi{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;font-weight:600;color:var(--acc);border:1px solid var(--line);border-radius:20px;padding:4px 12px;animation:rin .3s both}
 .tag{font-size:11px;font-weight:700;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
 .grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.35);margin:0 auto 4px}
 .down{width:44px;height:44px;padding:0;border:0;background:rgba(255,255,255,.1);display:grid;place-items:center;color:#fff;flex:none}
@@ -190,7 +200,7 @@ ol.q li:active{background:var(--soft)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
 label.sw{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--band);flex:none}
-select,input[type=text],textarea{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;width:100%}
+select,input[type=text],input[type=url],textarea{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;width:100%}
 select{min-height:44px}
 textarea{min-height:110px;resize:vertical}
 input[type=range]{flex:1;accent-color:var(--band);min-height:44px}
@@ -219,7 +229,15 @@ details>div{padding-bottom:18px}
 <section class="view" id="v-queue"><div class="pad">
   <h2>Up next</h2>
   <div class="srch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="q" placeholder="Search your songs" aria-label="Search your songs" autocomplete="off" enterkeyhint="search"><button id="qx" aria-label="Clear search" hidden>Cancel</button></div>
-  <div id="qres" hidden><p class="mut" id="qrsub"></p><ol class="q" id="qrl"></ol></div>
+  <div id="qres" hidden><p class="mut" id="qrsub"></p><ol class="q" id="qrl"></ol>
+    <div class="else" id="qelse">
+      <div class="lbl">Find it somewhere else</div>
+      <div class="chips" id="qch"></div>
+      <p class="mut">Copy the song's link there (Share, then Copy link), come back, and paste it here.</p>
+      <div class="row"><input type="url" id="qlk" placeholder="Paste a song or playlist link" aria-label="Song or playlist link" autocomplete="off"><button id="qpaste">Paste</button></div>
+      <div class="row"><select id="qto" aria-label="Playlist to add it to"></select><button id="qadd" class="pri">Add</button></div>
+      <p class="mut">SoundCloud songs play right here. YouTube and Spotify songs open in their own app when it's their turn.</p>
+    </div></div>
   <div id="qmain"><p class="mut" id="qsub"></p>
   <ol class="q" id="ql"></ol>
   <div class="more" id="qm"></div></div>
@@ -260,6 +278,33 @@ details>div{padding-bottom:18px}
   <div class="card">
     <div class="lbl">Volume boost (your audio files)</div>
     <div class="row" style="margin-top:0"><input type="range" id="vb" min="100" max="300" step="10" value="100" aria-label="Volume boost for audio files"><b id="vbl">100%</b></div>
+  </div>
+  <div class="card">
+    <div class="lbl" style="margin-top:0">Equalizer (your audio files)</div>
+    <select id="eqp" aria-label="Equalizer preset"><option value="flat">Flat</option><option value="bass">Bass boost</option><option value="big">Big bass</option><option value="vocal">Vocals</option><option value="treble">Treble</option><option value="custom">Custom</option></select>
+    <div class="eqr"><span>Bass</span><input type="range" id="eq0" min="-12" max="12" step="1" value="0" aria-label="Bass"><b id="eq0l">0 dB</b></div>
+    <div class="eqr"><span>Middle</span><input type="range" id="eq1" min="-12" max="12" step="1" value="0" aria-label="Middle"><b id="eq1l">0 dB</b></div>
+    <div class="eqr"><span>Treble</span><input type="range" id="eq2" min="-12" max="12" step="1" value="0" aria-label="Treble"><b id="eq2l">0 dB</b></div>
+    <label class="sw"><input type="checkbox" id="fade"> Fade in and out between songs</label>
+    <p class="mut">SoundCloud doesn't let other apps change its sound, so the boost, equalizer and fades only work on songs you added as files.</p>
+  </div>
+  <div class="card">
+    <div class="lbl" style="margin-top:0">Sleep timer</div>
+    <div class="seg" id="slb"><button data-m="0" class="on">Off</button><button data-m="15">15 min</button><button data-m="30">30 min</button><button data-m="60">1 hour</button><button data-m="-1">End of song</button></div>
+    <p class="mut" id="slt">The music stops by itself when the timer runs out.</p>
+  </div>
+  <div class="card">
+    <div class="lbl" style="margin-top:0">Your stats</div>
+    <p class="mut" id="stsum"></p>
+    <div id="stlists"></div>
+    <label class="sw"><input type="checkbox" id="skl"> Play songs I skip a lot later in the round</label>
+    <p class="mut">They still play once every round, just closer to the end.</p>
+    <div class="row"><button id="stc">Reset stats</button></div>
+  </div>
+  <div class="card">
+    <div class="lbl" style="margin-top:0">Backup</div>
+    <p class="mut">Saves your playlists, settings and stats to one file you can keep in iCloud Drive or Files. Song files you added aren't inside it, so on a new phone you'd add those again.</p>
+    <div class="row"><button id="bks" class="pri">Save backup</button><label class="file">Restore from backup<input type="file" id="bkr"></label></div>
   </div>
   <div class="card">
     <div class="lbl">Open songs added by name in</div>
@@ -350,7 +395,7 @@ let pwMode='',pwPl='',plIds=[],wantId='',curId='',pendIdx=-1,readyCb=null;
 /* if SoundCloud's player can't start by itself (some iPhones need one tap inside it), show it */
 function watchStart(){clearTimeout(scT);scT=setTimeout(()=>{if(!scOn){$('scw').classList.add('show');msg('Tap play in the SoundCloud player once to get it going.')}},3500)}
 const fmt=ms=>{ms=Math.max(0,ms||0);const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-function setSeek(rel,pos,dur){if(drag)return;const r=Math.min(1,Math.max(0,rel));$('sk').value=Math.round(r*1000);$('sk').style.setProperty('--p',(r*100).toFixed(2)+'%');$('tc').textContent=fmt(pos);$('td').textContent=fmt(dur)}
+function setSeek(rel,pos,dur){curRel=Math.min(1,Math.max(0,rel||0));chkSleep();if(drag)return;const r=Math.min(1,Math.max(0,rel));$('sk').value=Math.round(r*1000);$('sk').style.setProperty('--p',(r*100).toFixed(2)+'%');$('tc').textContent=fmt(pos);$('td').textContent=fmt(dur)}
 const path=u=>String(u||'').toLowerCase().replace(/^https?:\/\/(www\.|m\.)?/,'').replace(/[?#].*$/,'').replace(/\/+$/,'');
 const tokOf=u=>{const m=String(u).replace(/[?#].*$/,'').match(/^(.*)\/(s-[A-Za-z0-9]+)\/?$/);return m?{base:m[1],tok:m[2]}:null};
 /* true when the sound in the player is the song we asked for, not an ad */
@@ -411,15 +456,15 @@ function bindW(){
     setSeek(e.relativePosition||0,e.currentPosition||0,scDur);
     jumpCheck(e.currentPosition||0);posState(e.currentPosition||0);
     // switch to the next True Shuffle song just before this one ends, while the music is still playing
-    if(pwMode==='pl'&&!endFired&&scDur>5000&&curId===wantId&&(e.currentPosition||0)>=scDur-1200){endFired=true;next(true)}
+    if(pwMode==='pl'&&!endFired&&scDur>5000&&curId===wantId&&(e.currentPosition||0)>=scDur-1200){endFired=true;endNext()}
   });
   pw.bind(E.PAUSE,()=>{lastAt=0;msState(false);scOn=false;$('gol').textContent='Play';keepOff(true)});
   pw.bind(E.SEEK,e=>{dbg('SoundCloud seek to '+fmt(e&&e.currentPosition));if(e)jumpCheck(e.currentPosition||0)});
   pw.bind(E.FINISH,()=>{scOn=false;$('gol').textContent='Play';
     pw.getCurrentSound(snd=>{
       if(snd&&snd.kind&&snd.kind!=='track')return;
-      if(pwMode==='pl')pw.getCurrentSoundIndex(ci=>{if(ci>=plIds.length-1)next(true)}); // last song of the playlist: SoundCloud stops here
-      else if(!snd||isTarget(snd))next(true);
+      if(pwMode==='pl')pw.getCurrentSoundIndex(ci=>{if(ci>=plIds.length-1)endNext()}); // last song of the playlist: SoundCloud stops here
+      else if(!snd||isTarget(snd))endNext();
     });
   });
 }
@@ -520,7 +565,7 @@ const sync=t=>{$('sy').textContent=t};
 function lib(){const m=new Map();for(const p of P)if(p.on)for(const [t,a,u,pl,sid,art] of p.songs){const id=hash(u||(a+'|'+t).toLowerCase());if(!m.has(id))m.set(id,{id,t,a,u,s:src(u),pl:pl||'',sid:sid?String(sid):'',art:art||''})}return m}
 const art=id=>((LIB.get(id)||{}).a||'').toLowerCase().trim();
 function spread(a){for(let i=1;i<a.length;i++){const p=art(a[i-1]);if(!p||art(a[i])!==p)continue;for(let j=i+1;j<a.length;j++)if(art(a[j])!==p){[a[i],a[j]]=[a[j],a[i]];break}}}
-function mix(ids,avoid){const a=shuf(ids.slice());if(avoid&&a.length>1&&a[0]===avoid){const j=1+rnd(a.length-1);[a[0],a[j]]=[a[j],a[0]]}if(pref.spread)spread(a);return a}
+function mix(ids,avoid){let a=shuf(ids.slice());if(pref.skipless){const bad=i=>{const x=ST[i];return !!x&&x.k>=3&&x.k>(x.p||0)};a=a.filter(i=>!bad(i)).concat(a.filter(bad))}if(avoid&&a.length>1&&a[0]===avoid){const j=1+rnd(a.length-1);[a[0],a[j]]=[a[j],a[0]]}if(pref.spread)spread(a);return a}
 function rebuild(fresh){
   LIB=lib();const ids=[...LIB.keys()];
   if(fresh||!S.cycle||!S.cycle.length){S={cycle:mix(ids),pos:0,round:fresh?1:(S.round||1)};return save()}
@@ -534,6 +579,7 @@ function prev(auto){if(S.pos>0){S.pos--;save();draw(auto!==false)}}
 /* fast skipping: update the screen right away, switch the music once the presses stop */
 let skipT=0;
 function quickSkip(dir){
+  if(dir>0)countSkip();
   const s=LIB.get(S.cycle[S.pos]);
   if(!s||s.s!=='soundcloud'||!pw){if(dir>0)next(true);else prev();return}
   if(dir>0)next(false);else prev(false);
@@ -542,6 +588,7 @@ function quickSkip(dir){
 
 /* ---------- drawing ---------- */
 function draw(auto){
+  {const c=LIB.get(S.cycle[S.pos]),nid=c?c.id:'',nk=nid+'|'+S.pos+'|'+S.round;if(nk!==songKey){leaveSong();songKey=nk;songId=nid;songAt=Date.now();curRel=0}}
   {const c=LIB.get(S.cycle[S.pos]);if(!c||c.id!==artFor){const had=!!artFor;artFor=c?c.id:'';setArt(c?c.art:'');if(had)for(const el of [$('art'),$('tti')]){el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap')}}}
   setTimeout(()=>updMS(),0);
   const n=S.cycle.length,s=LIB.get(S.cycle[S.pos]);
@@ -585,7 +632,7 @@ let curFile='';
 let mT=0,lastPls='',lastQl='',justAdded='';
 function nudge(id,c){const b=$(id);b.classList.remove(c);void b.offsetWidth;b.classList.add(c)}
 function msg(t){const m=$('ms');m.textContent=t;m.classList.remove('out');m.hidden=false;clearTimeout(mT);mT=setTimeout(()=>{m.classList.add('out');mT=setTimeout(()=>{m.hidden=true;m.classList.remove('out')},260)},3200)}
-function setPrefUI(){$('vb').value=pref.boost||100;$('vbl').textContent=(pref.boost||100)+'%';$('spr').checked=!!pref.spread;$('svc').value=pref.svc in SVC?pref.svc:'soundcloud'}
+function setPrefUI(){if(typeof eqUI==='function')eqUI();$('vb').value=pref.boost||100;$('vbl').textContent=(pref.boost||100)+'%';$('spr').checked=!!pref.spread;$('svc').value=pref.svc in SVC?pref.svc:'soundcloud'}
 
 /* ---------- parsing ---------- */
 function table(text,d){const rows=[];let row=[],f='',qt=false;for(let i=0;i<text.length;i++){const c=text[i];if(qt){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else qt=false}else f+=c}else if(c==='"'&&!f)qt=true;else if(c===d){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
@@ -623,29 +670,141 @@ function addPl(name,songs){
 }
 
 /* ---------- volume boost (audio files) ---------- */
-let actx=null,gn=null,cmp=null;
+let actx=null,gn=null,cmp=null,eqF=[],fg=null,fadingOut=false;
+const EQP={flat:[0,0,0],bass:[7,0,0],big:[11,-2,1],vocal:[-3,4,2],treble:[0,-1,6]};
+const eqv=()=>Array.isArray(pref.eq)&&pref.eq.length===3?pref.eq:[0,0,0];
 function boost(){
-  const b=(pref.boost||100)/100;
+  const b=(pref.boost||100)/100,e=eqv(),need=b>1||e.some(x=>x)||!!pref.fade;
   if(!actx){
-    if(b<=1)return;
+    if(!need)return;
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
     try{
       actx=new AC();const s=actx.createMediaElementSource(au);
-      gn=actx.createGain();cmp=actx.createDynamicsCompressor();
+      const mk=(type,f,q)=>{const n=actx.createBiquadFilter();n.type=type;n.frequency.value=f;if(q)n.Q.value=q;return n};
+      eqF=[mk('lowshelf',110),mk('peaking',1000,.9),mk('highshelf',7000)];
+      gn=actx.createGain();cmp=actx.createDynamicsCompressor();fg=actx.createGain();
       cmp.knee.value=6;cmp.ratio.value=12;cmp.attack.value=0.003;cmp.release.value=0.25;
-      s.connect(gn);gn.connect(cmp);cmp.connect(actx.destination);
-    }catch(e){actx=null;return}
+      s.connect(eqF[0]);eqF[0].connect(eqF[1]);eqF[1].connect(eqF[2]);eqF[2].connect(gn);gn.connect(cmp);cmp.connect(fg);fg.connect(actx.destination);
+    }catch(err){actx=null;return}
   }
-  gn.gain.value=b;cmp.threshold.value=b>1?-12:0;
+  for(let i=0;i<3;i++)eqF[i].gain.value=e[i];
+  const top=Math.max(0,e[0],e[1],e[2]);
+  gn.gain.value=b*Math.pow(10,-top/40); // a little headroom so big bass doesn't crackle
+  cmp.threshold.value=(b>1||top>0)?-12:0;
+  if(!pref.fade&&fg){try{fg.gain.cancelScheduledValues(actx.currentTime)}catch(err){}fg.gain.value=1}
   if(actx.state==='suspended')actx.resume().catch(()=>{});
 }
+function fadeTo(v,sec){if(!fg||!actx)return;const t=actx.currentTime;try{fg.gain.cancelScheduledValues(t);fg.gain.setValueAtTime(fg.gain.value,t);fg.gain.linearRampToValueAtTime(v,t+Math.max(.05,sec))}catch(err){fg.gain.value=v}}
+au.addEventListener('loadstart',()=>{fadingOut=false});
+au.addEventListener('playing',()=>{if(!pref.fade||!fg)return;fadingOut=false;if(au.currentTime<1.5){fg.gain.value=0;fadeTo(1,1.6)}else fadeTo(1,.25)});
+au.addEventListener('timeupdate',()=>{if(!pref.fade||!fg||fadingOut||!(au.duration>12))return;const left=au.duration-au.currentTime;if(left<=3&&left>0){fadingOut=true;fadeTo(0,left)}});
+au.addEventListener('seeked',()=>{if(pref.fade&&fg&&au.duration-au.currentTime>3){fadingOut=false;fadeTo(1,.2)}});
+function eqUI(){const e=eqv();for(let i=0;i<3;i++){$('eq'+i).value=e[i];$('eq'+i+'l').textContent=(e[i]>0?'+':'')+e[i]+' dB'}let k='custom';for(const n in EQP)if(EQP[n].every((x,i)=>x===e[i]))k=n;$('eqp').value=k;$('fade').checked=!!pref.fade}
+$('eqp').addEventListener('change',e=>{const v=EQP[e.target.value];if(v)pref.eq=v.slice();eqUI();boost();save()});
+for(let i=0;i<3;i++)$('eq'+i).addEventListener('input',e=>{const v=eqv().slice();v[i]=+e.target.value;pref.eq=v;eqUI();boost();save()});
+$('fade').addEventListener('change',e=>{pref.fade=e.target.checked;boost();save()});
+/* ---------- sleep timer ---------- */
+let sleepAt=0,sleepEnd=false,sleepM=0,slI=0;
+function setSleep(m){sleepM=m;sleepEnd=m===-1;sleepAt=m>0?Date.now()+m*60000:0;clearInterval(slI);if(sleepAt)slI=setInterval(chkSleep,5000);sleepUI();if(m)msg(m===-1?'Music stops after this song.':`Music stops in ${m>=60?m/60+' hour':m+' minutes'}.`)}
+function chkSleep(){if(!sleepAt)return;if(Date.now()>=sleepAt)sleepNow();else sleepUI()}
+function sleepNow(){sleepAt=0;sleepEnd=false;sleepM=0;clearInterval(slI);try{au.pause()}catch(e){}if(pw)try{pw.pause()}catch(e){}keepOff();msState(false);sleepUI();msg('Sleep timer: music stopped. Goodnight.')}
+let slLast='';
+function sleepUI(){const t=sleepEnd?'Sleep: stops after this song':sleepAt?'Sleep: stops in '+Math.max(1,Math.ceil((sleepAt-Date.now())/60000))+' min':'';if(t===slLast)return;slLast=t;$('slt').textContent=t?t.replace('Sleep: s','S')+'.':'The music stops by itself when the timer runs out.';$('slpi').textContent=t;$('slpi').hidden=!t;for(const b of $('slb').children)b.classList.toggle('on',+b.dataset.m===sleepM)}
+function endNext(){if(sleepEnd){sleepNow();return}next(true)}
+$('slb').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setSleep(+b.dataset.m)});
+/* ---------- stats ---------- */
+const SK='ts-stats';let ST=safeJSON(localStorage.getItem(SK)||'{}',{});if(typeof ST!=='object'||Array.isArray(ST))ST={};
+const stSave=()=>{try{localStorage.setItem(SK,JSON.stringify(ST))}catch(e){}};
+let curRel=0,songAt=0,songId='',songKey='';
+const stOf=id=>ST[id]||(ST[id]={p:0,k:0});
+function leaveSong(){if(songId&&curRel>=0.85){stOf(songId).p++;stSave()}}
+function countSkip(){const id=S.cycle[S.pos];if(id&&id===songId&&Date.now()-songAt>4000&&curRel<0.5){stOf(id).k++;stSave();curRel=0}}
+function statsUI(){
+  let tp=0,tk=0;for(const i in ST){tp+=ST[i].p||0;tk+=ST[i].k||0}
+  $('stsum').textContent=tp||tk?`${tp} full play${tp===1?'':'s'} and ${tk} skip${tk===1?'':'s'} so far.`:'Play some music and your most played and most skipped songs show up here.';
+  const ids=Object.keys(ST).filter(i=>LIB.has(i));
+  const top=f=>ids.filter(i=>(ST[i][f]||0)>0).sort((x,y)=>ST[y][f]-ST[x][f]).slice(0,5);
+  const L=(h,arr,f)=>arr.length?`<div class="lbl">${h}</div><ol class="stat">${arr.map(i=>{const x=LIB.get(i);return `<li><span>${esc(x.t)}<span class="mut"> · ${esc(x.a||'Unknown artist')}</span></span><b>${ST[i][f]}</b></li>`}).join('')}</ol>`:'';
+  $('stlists').innerHTML=L('Most played',top('p'),'p')+L('Most skipped',top('k'),'k');
+  $('skl').checked=!!pref.skipless;
+}
+$('skl').addEventListener('change',e=>{pref.skipless=e.target.checked;rebuild(true);draw();msg(pref.skipless?'Songs you skip a lot now come later in the round.':'Back to a fully even shuffle.')});
+$('stc').addEventListener('click',()=>{if(!confirm('Reset your plays and skips?'))return;ST={};stSave();statsUI();msg('Stats reset.')});
+/* ---------- backup ---------- */
+$('bks').addEventListener('click',async()=>{
+  const json=JSON.stringify({app:'true-shuffle',v:1,saved:new Date().toISOString(),P:P.filter(p=>!p.tmp&&!p.sample),pref,ST});
+  const name='True Shuffle backup '+new Date().toISOString().slice(0,10)+'.json';
+  try{const f=new File([json],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});msg('Backup ready. Pick Save to Files to keep it in iCloud Drive.');return}}catch(err){if(err&&err.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);msg('Backup saved.');
+});
+$('bkr').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let d=null;try{d=JSON.parse(await readFile(f))}catch(err){}
+  if(!d||d.app!=='true-shuffle'||!Array.isArray(d.P))return msg('That file isn\'t a True Shuffle backup.');
+  let n=0;P=P.filter(p=>!p.sample);
+  for(const p of d.P){
+    if(!p||typeof p.id!=='string'||!Array.isArray(p.songs))continue;
+    const songs=p.songs.filter(Array.isArray).map(x=>x.slice(0,6).map(v=>v==null?'':String(v)));
+    const q={id:p.id,name:String(p.name||'Playlist'),on:p.on!==false,songs};if(p.files)q.files=true;
+    const k=P.findIndex(x=>x.id===q.id);if(k>-1)P[k]=q;else P.push(q);savePl(q);n++;
+  }
+  if(d.pref&&typeof d.pref==='object')for(const k of ['svc','spread','boost','eq','fade','skipless'])if(k in d.pref)pref[k]=d.pref[k];
+  if(d.ST&&typeof d.ST==='object'&&!Array.isArray(d.ST)){for(const i in d.ST){const x=d.ST[i];if(x&&typeof x==='object')ST[i]={p:+x.p||0,k:+x.k||0}}stSave()}
+  lsSave();rebuild();setPrefUI();eqUI();statsUI();draw();msg(`Restored ${n} playlist${n===1?'':'s'} from your backup.`);
+});
+/* ---------- search: find it somewhere else, paste the link ---------- */
+const ELSE=['soundcloud','yt','spotify','ytm','apple'];
+let lastTo='';
+function elseUI(raw){
+  $('qch').innerHTML=ELSE.map((k,i)=>`<a href="${esc(SVC[k][1](raw))}" target="_blank" rel="noopener" style="--i:${i}">${SVC[k][0]}</a>`).join('');
+  const mine=P.filter(p=>!p.tmp&&!p.sample),v=$('qto').value||lastTo;
+  const opts=mine.map(p=>`<option value="${esc(p.id)}">Add to: ${esc(p.name)}</option>`).join('')+(mine.some(p=>p.name==='Added songs')?'':'<option value="new">Add to: new playlist “Added songs”</option>');
+  if($('qto').innerHTML!==opts){$('qto').innerHTML=opts;if(v&&[...$('qto').options].some(o=>o.value===v))$('qto').value=v}
+}
+function withTimeout(pr,ms){return Promise.race([pr,new Promise(ok=>setTimeout(()=>ok(null),ms))])}
+async function nameLink(u){
+  try{
+    if(/youtu\.?be/.test(u)){const r=await withTimeout(fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u)),6000);if(r&&r.ok){const j=await r.json();let t=String(j.title||''),a=String(j.author_name||'').replace(/\s*-\s*Topic$|VEVO$/i,'').trim();const sp=t.split(/\s+[-–—]\s+/);if(sp.length>=2){a=sp[0];t=sp.slice(1).join(' - ')}t=t.replace(/\s*[\(\[](official|lyric|audio|music|visuali)[^\)\]]*[\)\]]/ig,'').trim();if(t)return [t,a]}}
+    if(/spotify\.com/.test(u)){const r=await withTimeout(fetch('https://open.spotify.com/oembed?url='+encodeURIComponent(u)),6000);if(r&&r.ok){const j=await r.json();if(j.title)return [String(j.title),'']}}
+  }catch(e){}
+  return null;
+}
+$('qpaste').addEventListener('click',async()=>{
+  try{const t=await navigator.clipboard.readText();if(t&&t.trim()){$('qlk').value=t.trim();return}}catch(e){}
+  $('qlk').focus();msg('Tap and hold in the box, then tap Paste.');
+});
+$('qlk').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('qadd').click()}});
+$('qadd').addEventListener('click',async()=>{
+  const raw=$('qlk').value.trim(),query=$('q').value.trim();
+  if(!/https?:\/\//.test(raw)){msg('Paste a song link first.');$('qlk').focus();return}
+  const b=$('qadd');if(b.disabled)return;b.disabled=true;b.classList.add('busy');
+  try{
+    let songs=parse(raw);
+    songs=await expandAll(songs);if(!songs||!songs.length)return;
+    if(songs.length===1&&/^(YouTube|Spotify|Apple Music|SoundCloud) song \d+$|^Song \d+$/.test(songs[0][0])){
+      const nm=await nameLink(songs[0][2]);
+      if(nm)songs[0]=[nm[0],nm[1],songs[0][2]];
+      else if(query){const sp=query.split(/\s+[-–—]\s+/);songs[0]=sp.length>=2?[sp.slice(1).join(' - '),sp[0],songs[0][2]]:[query.replace(/\b\w/g,c=>c.toUpperCase()),'',songs[0][2]]}
+    }
+    const to=$('qto').value;lastTo=to;
+    let p=to==='new'?P.find(x=>x.name==='Added songs'&&!x.tmp):P.find(x=>x.id===to&&!x.tmp);
+    if(!p){addPl('Added songs',songs);p=P[P.length-1];lastTo=p.id}
+    else{
+      const have=new Set(p.songs.map(x=>x[2]).filter(Boolean)),fresh=songs.filter(x=>!x[2]||!have.has(x[2]));
+      if(!fresh.length){msg(`That's already in “${p.name}”.`);return}
+      p.songs.push(...fresh);p.on=true;savePl(p);rebuild();draw();
+      msg(`Added ${fresh.length===1?'“'+fresh[0][0]+'”':fresh.length+' songs'} to “${p.name}”.`);
+    }
+    $('qlk').value='';elseUI($('q').value.trim());
+  }finally{b.disabled=false;b.classList.remove('busy')}
+});
 $('vb').addEventListener('input',e=>{pref.boost=+e.target.value;$('vbl').textContent=pref.boost+'%';boost();save()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&actx.state!=='running')actx.resume().catch(()=>{})});
 /* ---------- add panel ---------- */
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-24a';
+const APP_V='2026-12-24b';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -717,7 +876,7 @@ function showTab(t,how){
   const order=['now','queue','lists','set'],dir=how==='up'?'from-b':order.indexOf(t)>=order.indexOf(tab)?'from-r':'from-l';
   for(const v of document.querySelectorAll('.view')){const on=v.id==='v-'+t;v.classList.remove('from-r','from-l','from-b');if(on&&t!==tab)v.classList.add(dir);v.classList.toggle('on',on)}
   for(const b of document.querySelectorAll('#tabs button')){const on=b.dataset.tab===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}
-  tab=t;window.scrollTo(0,tabY[t]||0);
+  tab=t;window.scrollTo(0,tabY[t]||0);if(t==='set')statsUI();
   try{localStorage.setItem('ts-tab',t)}catch(e){}
   syncMini(LIB.get(S.cycle[S.pos]));
 }
@@ -768,6 +927,7 @@ function runSearch(){
   const raw=$('q').value.trim(),q=norm(raw);
   $('qx').hidden=!raw;$('qres').hidden=!q;$('qmain').hidden=!!q;
   if(!q)return;
+  elseUI(raw);
   const words=q.split(/\s+/).filter(Boolean),hits=[];
   S.cycle.forEach((id,j)=>{const s=LIB.get(id);if(!s)return;const hay=norm(s.t+' '+s.a);if(words.every(w=>hay.includes(w)))hits.push([j,s])});
   $('qrsub').textContent=hits.length?`${hits.length} song${hits.length===1?'':'s'} found. Tap one to play it now.`:'No songs match that.';
@@ -791,7 +951,7 @@ go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);
   if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn){pw.pause();keepOff()}else{keepOn();scResume()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(au.paused)au.play().catch(()=>{});else au.pause()}});
 au.addEventListener('play',()=>{$('gol').textContent='Pause';boost()});
 au.addEventListener('pause',()=>$('gol').textContent='Play');
-au.addEventListener('ended',()=>next(true));
+au.addEventListener('ended',()=>endNext());
 $('spr').addEventListener('change',e=>{pref.spread=e.target.checked;rebuild(true);draw()});
 $('svc').addEventListener('change',e=>{pref.svc=e.target.value;save();draw()});
 $('rs').addEventListener('click',()=>{rebuild(true);draw();msg('Shuffled everything into a new order.')});
@@ -801,12 +961,11 @@ $('cp').addEventListener('click',()=>{
   const show=()=>{const o=$('cpo');o.value=t;o.hidden=false;o.focus();o.select()};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>msg(`Copied ${ids.length} songs in shuffled order.`),show);else show();
 });
-$('af').addEventListener('submit',async e=>{
-  e.preventDefault();let songs=parse($('tx').value);
-  if(!songs.length){msg('No songs found. Paste links or "Artist - Song" lines, one per line.');return}
+async function expandAll(songs,btn){
   const need=songs.filter(x=>isSCList(x[2])).length;
-  if(need){
-    const b=$('afb');b.disabled=true;b.classList.add('busy');const out=[];let i=0;
+  if(!need)return songs;
+
+    const b=btn;if(b){b.disabled=true;b.classList.add('busy')}const out=[];let i=0;
     let auto=0;
     for(const x of songs){
       if(!isSCList(x[2])){out.push(x);continue}
@@ -816,9 +975,14 @@ $('af').addEventListener('submit',async e=>{
       if(/soundcloud\.com\/discover\//.test(full)){auto++;continue}
       const r=await resolveSC(full);if(r&&r.length)out.push(...r);
     }
-    b.disabled=false;b.classList.remove('busy');songs=out;
-    if(!songs.length){msg(auto?'SoundCloud\'s auto-made playlists (like Your Playback or Weekly) can\'t be loaded. Add those songs to a playlist of your own and paste that link.':'Couldn\'t load that SoundCloud link. Make sure the playlist is public, then try again.');return}
-  }
+    if(b){b.disabled=false;b.classList.remove('busy')}songs=out;
+    if(!songs.length){msg(auto?'SoundCloud\'s auto-made playlists (like Your Playback or Weekly) can\'t be loaded. Add those songs to a playlist of your own and paste that link.':'Couldn\'t load that SoundCloud link. Check the link, then try again.');return null}
+  return songs;
+}
+$('af').addEventListener('submit',async e=>{
+  e.preventDefault();let songs=parse($('tx').value);
+  if(!songs.length){msg('No songs found. Paste links or "Artist - Song" lines, one per line.');return}
+  songs=await expandAll(songs,$('afb'));if(!songs)return;
   addPl($('nm').value.trim()||'Playlist '+(P.filter(p=>!p.tmp).length+1),songs);$('tx').value='';$('nm').value='';openAdd(false);$('addb').hidden=false;
 });
 $('csv').addEventListener('change',async e=>{
