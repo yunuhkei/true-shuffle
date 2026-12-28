@@ -495,17 +495,19 @@ function loadW(u,auto,cb){
   pw.load(t?t.base+'?secret_token='+t.tok:u,{auto_play:!!auto,show_artwork:true,show_comments:false,hide_related:true,visual:false,callback:cb});
 }
 function getIds(cb){let n=0;const p=()=>pw.getSounds(ss=>{ss=ss||[];if((!ss.length||ss.some(x=>!x||!x.id))&&++n<12)return setTimeout(p,800);cb(ss.map(x=>x&&x.id?String(x.id):''))});p()}
+let trAuto=false;
 function trackPlay(s,auto){
-  wantId='';lastAt=0;
+  wantId='';lastAt=0;trAuto=auto;
   if(pwMode==='tr'&&pwUrl===s.u){if(auto){pw.play();watchStart()}return}
   pwMode='tr';pwPl='';plIds=[];pwUrl=s.u;scDur=0;setSeek(0,0,0);
-  loadW(s.u,auto,()=>{if(auto)pw.play()});
+  loadW(s.u,auto,()=>{if(trAuto)pw.play()});
   if(auto)watchStart();
 }
 function scPlay(s,auto){
   if(!scOK()||!s||!s.u)return false;
-  $('scw').hidden=false;pwUrl=s.u;
+  $('scw').hidden=false;
   if(!(s.pl&&s.sid)){trackPlay(s,auto);return true}
+  pwUrl=s.u;
   if(wantId!==s.sid)endFired=false;
   wantId=s.sid;
   if(pwMode==='pl'&&pwPl===s.pl&&plIds.length){
@@ -823,7 +825,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-24e';
+const APP_V='2026-12-28a';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -872,17 +874,22 @@ const keep=$('keep');
  for(let i=0;i<n;i++)v.setUint8(44+i,128);keep.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
 let keepT=0,posAt=0,curArt='';
 function keepOn(){clearTimeout(keepT);const s=LIB.get(S.cycle[S.pos]);if(!s||s.s!=='soundcloud')return;if(keep.paused)keep.play().then(()=>dbg('lock screen: True Shuffle took over'),()=>dbg('lock screen: takeover blocked'))}
-/* every new SoundCloud song grabs the lock screen back, so take it again */
-let keepFor='';
+/* SoundCloud's player grabs the lock screen back whenever it starts playing (new song, after a
+   pause, after buffering), so take it again each time, and once more as the phone locks */
+let keepFor='',keepAt=0,keepR=0;
 function reassert(id){
-  if(id===keepFor)return;
-  setTimeout(()=>{if(skipT||curId!==id||!scOn||id===keepFor)return;keepFor=id;doReassert()},1500);
+  clearTimeout(keepR);
+  if(id===keepFor&&Date.now()-keepAt<8000)return;
+  keepR=setTimeout(()=>{if(skipT||curId!==id||!scOn)return;keepFor=id;doReassert()},1500);
 }
 function doReassert(){
   const s=LIB.get(S.cycle[S.pos]);if(!s||s.s!=='soundcloud')return;
+  keepAt=Date.now();
   try{keep.pause()}catch(e){}
-  setTimeout(()=>{keep.play().then(()=>{dbg('lock screen: taken back');updMS(curArt);msState(true)},()=>dbg('lock screen: take back blocked'))},250);
+  const take=left=>{if(!scOn)return;keep.play().then(()=>{dbg('lock screen: taken back');updMS(curArt);msState(true)},()=>{dbg('lock screen: take back blocked');if(left)setTimeout(()=>take(left-1),1000)})};
+  setTimeout(()=>take(3),250);
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&scOn)doReassert()});
 function keepOff(later){clearTimeout(keepT);if(later)keepT=setTimeout(()=>{if(!scOn)keep.pause()},2500);else keep.pause()}
 function posState(pos){const now=Date.now();if(!MS||!MS.setPositionState||!scDur||now-posAt<2000)return;posAt=now;try{MS.setPositionState({duration:scDur/1000,playbackRate:1,position:Math.min(pos,scDur)/1000})}catch(e){}}
 document.querySelectorAll('.card').forEach((c,i)=>c.style.setProperty('--i',i%6));
@@ -962,7 +969,7 @@ $('qrl').addEventListener('click',e=>{
   const [id]=S.cycle.splice(j,1);if(j<S.pos)S.pos--;S.cycle.splice(S.pos+1,0,id);
   boost();keepOn();next(true);$('q').value='';runSearch();showTab('now','up');
 });
-$('ql').addEventListener('click',e=>{const li=e.target.closest('[data-q]');if(!li)return;li.classList.add('tap');const k=+li.dataset.q,j=S.pos+k;if(j>=S.cycle.length)return;const [id]=S.cycle.splice(j,1);S.cycle.splice(S.pos+1,0,id);boost();next(true);showTab('now','up')});
+$('ql').addEventListener('click',e=>{const li=e.target.closest('[data-q]');if(!li)return;li.classList.add('tap');const k=+li.dataset.q,j=S.pos+k;if(j>=S.cycle.length)return;const [id]=S.cycle.splice(j,1);S.cycle.splice(S.pos+1,0,id);boost();keepOn();next(true);showTab('now','up')});
 /* ---------- events ---------- */
 $('nx').addEventListener('click',()=>{nudge('nx','nudge-r');boost();keepOn();quickSkip(1)});
 $('pv').addEventListener('click',()=>{nudge('pv','nudge-l');boost();keepOn();quickSkip(-1)});
