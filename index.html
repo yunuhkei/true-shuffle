@@ -470,7 +470,7 @@ function bindW(){
     pw.getDuration(d=>{scDur=d||0});fillMeta();
   }));
   pw.bind(E.PLAY_PROGRESS,e=>{
-    if(drag||!e)return;if(!scDur)pw.getDuration(d=>{scDur=d||0});
+    if(drag||!e||skipT||(wantId&&curId!==wantId))return;if(!scDur)pw.getDuration(d=>{scDur=d||0});
     setSeek(e.relativePosition||0,e.currentPosition||0,scDur);
     jumpCheck(e.currentPosition||0);posState(e.currentPosition||0);
     // switch to the next True Shuffle song just before this one ends, while the music is still playing
@@ -500,8 +500,9 @@ function trackPlay(s,auto){
   wantId='';lastAt=0;trAuto=auto;
   if(pwMode==='tr'&&pwUrl===s.u){if(auto){pw.play();watchStart()}return}
   pwMode='tr';pwPl='';plIds=[];pwUrl=s.u;scDur=0;setSeek(0,0,0);
+  scOn=false;$('gol').textContent='Play';
   loadW(s.u,auto,()=>{if(trAuto)pw.play()});
-  if(auto)watchStart();
+  if(auto){watchStart();for(const ms of [2500,5000])setTimeout(()=>{if(trAuto&&!scOn&&pwMode==='tr'&&pwUrl===s.u)pw.play()},ms)}
 }
 function scPlay(s,auto){
   if(!scOK()||!s||!s.u)return false;
@@ -597,18 +598,24 @@ function rebuild(fresh){
 function next(auto){if(!S.cycle.length)return;if(S.pos<S.cycle.length-1)S.pos++;else{const last=S.cycle[S.pos];S.cycle=mix([...LIB.keys()],last);S.pos=0;S.round=(S.round||1)+1;msg(`Every song played. Round ${S.round} starts with a new order.`)}save();draw(auto)}
 function prev(auto){if(S.pos>0){S.pos--;save();draw(auto!==false)}}
 /* fast skipping: update the screen right away, switch the music once the presses stop */
-let skipT=0;
+let skipT=0,holdPlayer=false;
 function quickSkip(dir){
   if(dir>0)countSkip();
   const s=LIB.get(S.cycle[S.pos]);
   if(!s||s.s!=='soundcloud'||!pw){if(dir>0)next(true);else prev();return}
-  if(dir>0)next(false);else prev(false);
-  clearTimeout(skipT);skipT=setTimeout(()=>{skipT=0;draw(true)},600);
+  clearTimeout(skipT);skipT=0;
+  if(document.hidden){if(dir>0)next(true);else prev();return}
+  holdPlayer=true;if(dir>0)next(false);else prev(false);holdPlayer=false;
+  skipT=setTimeout(()=>{skipT=0;draw(true)},600);
 }
 
 /* ---------- drawing ---------- */
+function resetTime(){
+  scDur=0;posAt=0;lastAt=0;endFired=false;setSeek(0,0,0);
+  try{if(MS&&MS.setPositionState)MS.setPositionState()}catch(e){}
+}
 function draw(auto){
-  {const c=LIB.get(S.cycle[S.pos]),nid=c?c.id:'',nk=nid+'|'+S.pos+'|'+S.round;if(nk!==songKey){leaveSong();songKey=nk;songId=nid;songAt=Date.now();curRel=0}}
+  {const c=LIB.get(S.cycle[S.pos]),nid=c?c.id:'',nk=nid+'|'+S.pos+'|'+S.round;if(nk!==songKey){leaveSong();songKey=nk;songId=nid;songAt=Date.now();resetTime()}}
   {const c=LIB.get(S.cycle[S.pos]);if(!c||c.id!==artFor){const had=!!artFor;artFor=c?c.id:'';setArt(c?c.art:'');if(had)for(const el of [$('art'),$('tti')]){el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap')}}}
   setTimeout(()=>updMS(),0);
   const n=S.cycle.length,s=LIB.get(S.cycle[S.pos]);
@@ -628,7 +635,7 @@ function draw(auto){
       else if(auto)au.play().catch(()=>{});
       $('gol').textContent=au.paused&&!auto?'Play':'Pause';
       $('hn').textContent=lt;
-    }else if(s.s==='soundcloud'&&scPlay(s,auto)){
+    }else if(s.s==='soundcloud'&&(holdPlayer||scPlay(s,auto))){
       au.pause();au.hidden=true;go.removeAttribute('href');$('gol').textContent=scOn?'Pause':'Play';$('sco').href=s.u;$('sco').hidden=false;$('skw').hidden=false;
       $('hn').textContent=lt;
     }else{
@@ -825,7 +832,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-28a';
+const APP_V='2026-12-28b';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -855,7 +862,7 @@ if(MS){
   H('seekbackward',()=>{dbg('lock screen: skip back');boost();quickSkip(-1)});
   H('previoustrack',()=>{dbg('lock screen: previous');boost();quickSkip(-1)});
   H('play',()=>{dbg('lock screen: play');const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.play().catch(()=>{});else if(pw){keepOn();scResume()}});
-  H('pause',()=>{dbg('lock screen: pause');au.pause();if(pw)pw.pause();keepOff()});
+  H('pause',()=>{dbg('lock screen: pause');au.pause();trAuto=false;if(pw)pw.pause();keepOff()});
   H('seekto',e=>{if(!e||e.seekTime==null)return;const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.currentTime=e.seekTime;else if(pw){ourSeek=Date.now();pw.seekTo(e.seekTime*1000)}});
 }
 au.addEventListener('play',()=>msState(true));au.addEventListener('pause',()=>msState(false));
@@ -974,7 +981,7 @@ $('ql').addEventListener('click',e=>{const li=e.target.closest('[data-q]');if(!l
 $('nx').addEventListener('click',()=>{nudge('nx','nudge-r');boost();keepOn();quickSkip(1)});
 $('pv').addEventListener('click',()=>{nudge('pv','nudge-l');boost();keepOn();quickSkip(-1)});
 go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);
-  if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn){pw.pause();keepOff()}else{keepOn();scResume()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(au.paused)au.play().catch(()=>{});else au.pause()}});
+  if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn){trAuto=false;pw.pause();keepOff()}else{keepOn();scResume()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(au.paused)au.play().catch(()=>{});else au.pause()}});
 au.addEventListener('play',()=>{$('gol').textContent='Pause';boost()});
 au.addEventListener('pause',()=>$('gol').textContent='Play');
 au.addEventListener('ended',()=>endNext());
