@@ -454,9 +454,16 @@ let tapAt=0,wantPlay=false,pwReady=false,loadCb=null,kT=0,started=false;
 /* live = the song's time is really moving. SoundCloud also says "play" when the iPhone then blocks
    the sound, so that alone doesn't count. */
 let live=false,evPlay=false,sawPlay=false,sawBlock=false,needTap=false,misses=0;
-const onTarget=()=>live&&scOn&&(pwMode==='pl'?curId===wantId:started);
+let progAt=0,progPos=0,heldId='',heldPos=0,healId='';
+const moving=()=>live&&scOn&&Date.now()-progAt<3000; // heard from the song in the last moments
+const onTarget=()=>moving()&&(pwMode==='pl'?curId===wantId:started);
 const waiting=w=>go.classList.toggle('wait',!!w);
 function stopWanting(){wantPlay=false;needTap=false;clearTimeout(kT);clearTimeout(scT);waiting(false)}
+function pauseSC(){
+  if(live){heldId=S.cycle[S.pos];heldPos=progPos}
+  stopWanting();if(pw)pw.pause();keepOff();
+  scOn=live=evPlay=false;$('gol').textContent='Play';msState(false);
+}
 /* must be able to run straight from a tap: iPhones only let sound start right at a tap */
 function askPlay(){if(pwMode==='pl'&&curId!==wantId){skipAt=Date.now();lastAt=0;pw.skip(plIds.indexOf(wantId))}pw.play()}
 function kick(n){
@@ -464,10 +471,17 @@ function kick(n){
   priming=false;
   if(!onTarget())waiting(true);
   if(!pwReady||(pwMode==='pl'&&!plIds.length))return; // still loading: it kicks again when ready
-  if(!n){needTap=sawPlay=sawBlock=false}
+  const held=heldId===S.cycle[S.pos]&&heldPos>0; // coming back to a paused song
+  if(!n){if(!onTarget()&&evPlay)pw.pause();needTap=sawPlay=sawBlock=live=evPlay=false}
   if(!onTarget()){
+    if(held&&n===3){ // it says it plays but nothing moves: fetch the song again, then go back to the same spot
+      dbg('paused song is stuck, fetching it again');healId=heldId;live=evPlay=false;skipAt=Date.now();lastAt=0;
+      if(pwMode==='pl')loadW(pwPl,true,()=>kick(4),plIds.indexOf(wantId));
+      else{started=false;loadW(pwUrl,true,()=>kick(4))}
+      return;
+    }
     if(n>1&&sawBlock&&!evPlay){askTap();return}
-    if(n===4&&pwMode==='tr'&&!sawPlay){loadW(pwUrl,true,()=>kick(5));return}
+    if(n===4&&pwMode==='tr'&&!sawPlay&&!healId){loadW(pwUrl,true,()=>kick(5));return}
     if(!evPlay||!n||(pwMode==='pl'&&curId!==wantId)){if(n)dbg('song not started, trying again');askPlay()}
   }
   if(n<6)kT=setTimeout(()=>kick(n+1),[350,650,1200,2000,2500,3000][n]);
@@ -518,7 +532,13 @@ function bindW(){
   pw.bind(E.PLAY_PROGRESS,e=>{
     if(drag||!e||skipT||!pwReady||(wantId&&curId!==wantId))return;if(!scDur)pw.getDuration(d=>{scDur=d||0});
     if(priming&&!wantPlay){if((e.currentPosition||0)>0){pw.pause();ourSeek=Date.now();pw.seekTo(0)}return}
-    if(evPlay&&(e.currentPosition||0)>0&&!live){live=true;needTap=false;misses=0;waiting(false)}
+    const pos=e.currentPosition||0,run=pos>progPos&&Date.now()-progAt<1500;
+    if(!live&&pos>0&&(evPlay||(wantPlay&&run))){
+      live=scOn=evPlay=true;needTap=false;misses=0;waiting(false);$('gol').textContent='Pause';msState(true);
+      if(healId&&healId===S.cycle[S.pos]&&pos<heldPos-3000){ourSeek=Date.now();pw.seekTo(heldPos)}
+      healId='';if(heldId!==S.cycle[S.pos]||pos>=heldPos-3000)heldId='';
+    }
+    progPos=pos;progAt=Date.now();
     if(pwMode==='tr'&&!started&&wantPlay&&(e.currentPosition||0)>0)onPlay(); // it began while loading
     if(tapAt&&(e.currentPosition||0)>0&&onTarget()){dbg('sound after '+((Date.now()-tapAt)/1000).toFixed(1)+'s');tapAt=0}
     if((e.currentPosition||0)>1500&&onTarget())clearTimeout(kT); // really playing
@@ -527,7 +547,7 @@ function bindW(){
     // switch to the next True Shuffle song just before this one ends, while the music is still playing
     if(pwMode==='pl'&&!endFired&&scDur>5000&&curId===wantId&&(e.currentPosition||0)>=scDur-1200){endFired=true;endNext()}
   });
-  pw.bind(E.PAUSE,()=>{evPlay=false;if(priming&&!wantPlay){setTimeout(()=>{if(!evPlay)endPrime()},250);return}if(sawPlay&&!live)sawBlock=true;live=false;lastAt=0;msState(false);scOn=false;$('gol').textContent='Play';keepOff(true)});
+  pw.bind(E.PAUSE,()=>{evPlay=false;if(priming&&!wantPlay){setTimeout(()=>{if(!evPlay)endPrime()},250);return}if(sawPlay&&!live)sawBlock=true;if(live&&!heldId){heldId=S.cycle[S.pos];heldPos=progPos}live=false;lastAt=0;msState(false);scOn=false;$('gol').textContent='Play';keepOff(true)});
   pw.bind(E.SEEK,e=>{dbg('SoundCloud seek to '+fmt(e&&e.currentPosition));if(e)jumpCheck(e.currentPosition||0)});
   pw.bind(E.FINISH,()=>{if(!pwReady)return;scOn=live=evPlay=false;$('gol').textContent='Play';
     pw.getCurrentSound(snd=>{
@@ -964,7 +984,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-29e';
+const APP_V='2026-12-29f';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -995,7 +1015,7 @@ if(MS){
   H('previoustrack',()=>{dbg('lock screen: previous');boost();quickSkip(-1)});
   const lockPlay=()=>{const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.play().catch(()=>{});else if(pw){keepOn();msState(true);scResume()}};
   H('play',()=>{dbg('lock screen: play');lockPlay()});
-  H('pause',()=>{dbg('lock screen: pause');au.pause();stopWanting();if(pw)pw.pause();keepOff();msState(false)});
+  H('pause',()=>{dbg('lock screen: pause');au.pause();pauseSC()});
   H('seekto',e=>{if(!e||e.seekTime==null)return;const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.currentTime=e.seekTime;else if(pw){ourSeek=Date.now();pw.seekTo(e.seekTime*1000)}});
 }
 au.addEventListener('play',()=>msState(true));au.addEventListener('pause',()=>msState(false));
@@ -1125,7 +1145,7 @@ $('pv').addEventListener('click',()=>{nudge('pv','nudge-l');boost();keepOn();qui
 go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);
   tapAt=Date.now();
   if(s&&s.s==='soundcloud'&&!scOK()&&scWait){e.preventDefault();dbg('tap: play (SoundCloud still loading)');keepOn();scHold(true);return}
-  if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn&&live){stopWanting();pw.pause();keepOff()}else{dbg('tap: play');keepOn();scResume()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(!fileReady)wantPlay=true;else if(au.paused)au.play().catch(()=>{});else au.pause()}});
+  if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(moving()){dbg('tap: pause');pauseSC()}else{dbg('tap: play');keepOn();scResume()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(!fileReady)wantPlay=true;else if(au.paused)au.play().catch(()=>{});else au.pause()}});
 au.addEventListener('play',()=>{$('gol').textContent='Pause';boost()});
 au.addEventListener('pause',()=>$('gol').textContent='Play');
 au.addEventListener('ended',()=>endNext());
