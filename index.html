@@ -365,6 +365,7 @@ details>div{padding-bottom:18px}
 <div id="engine" aria-hidden="true">
   <audio id="au" hidden></audio>
   <audio id="keep" loop playsinline preload="auto"></audio>
+  <audio id="keep2" loop playsinline preload="auto"></audio>
   <div id="scw" hidden></div>
   <div id="scr" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"></div>
   <div class="bar"><i id="pb"></i></div>
@@ -963,7 +964,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-29c';
+const APP_V='2026-12-29d';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -992,8 +993,15 @@ if(MS){
   H('seekforward',()=>{dbg('lock screen: skip forward');boost();quickSkip(1)});
   H('seekbackward',()=>{dbg('lock screen: skip back');boost();quickSkip(-1)});
   H('previoustrack',()=>{dbg('lock screen: previous');boost();quickSkip(-1)});
-  H('play',()=>{dbg('lock screen: play');const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.play().catch(()=>{});else if(pw){keepOn();scResume()}});
-  H('pause',()=>{dbg('lock screen: pause');au.pause();stopWanting();if(pw)pw.pause();keepOff()});
+  const lockPlay=()=>{const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.play().catch(()=>{});else if(pw){keepOn();msState(true);scResume()}};
+  let pausedAt=0;
+  H('play',()=>{dbg('lock screen: play');lockPlay()});
+  H('pause',()=>{
+    const s=LIB.get(S.cycle[S.pos]),sc=s&&s.s==='soundcloud';
+    // the silent track is still on while paused, so the phone may send "pause" for the play button
+    if(sc&&!scOn&&!wantPlay&&!keep.paused&&Date.now()-pausedAt>1000){dbg('lock screen: pause while paused, so play');lockPlay();return}
+    dbg('lock screen: pause');pausedAt=Date.now();au.pause();stopWanting();if(pw)pw.pause();keepOff(sc);msState(false);
+  });
   H('seekto',e=>{if(!e||e.seekTime==null)return;const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.currentTime=e.seekTime;else if(pw){ourSeek=Date.now();pw.seekTo(e.seekTime*1000)}});
 }
 au.addEventListener('play',()=>msState(true));au.addEventListener('pause',()=>msState(false));
@@ -1006,12 +1014,14 @@ au.addEventListener('timeupdate',()=>{if(au.duration)setSeek(au.currentTime/au.d
    SoundCloud plays inside its own hidden player, so the lock screen used to belong to it
    (30-second skips). A silent track playing in True Shuffle itself makes the lock screen
    belong to True Shuffle instead, with real next / previous buttons. */
-const keep=$('keep');
+let keep=$('keep'),spare=$('keep2'); // two of them, so one can take over without a gap
 {const rate=8000,n=rate*10,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
- for(let i=0;i<n;i++)v.setUint8(44+i,128);keep.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-let keepT=0,posAt=0,curArt='';
-function keepOn(){clearTimeout(keepT);const s=LIB.get(S.cycle[S.pos]);if(!s||s.s!=='soundcloud')return;if(keep.paused)keep.play().then(()=>dbg('lock screen: True Shuffle took over'),()=>dbg('lock screen: takeover blocked'))}
+ for(let i=0;i<n;i++)v.setUint8(44+i,128);keep.src=spare.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+let spareOk=false,swapping=false,keepT=0,posAt=0,curArt='';
+function keepOn(){clearTimeout(keepT);const s=LIB.get(S.cycle[S.pos]);if(!s||s.s!=='soundcloud')return;
+  if(!spareOk){const k=spare;k.play().then(()=>{spareOk=true;if(k!==keep)k.pause()},()=>{})} // a tap is needed once per track
+  if(keep.paused)keep.play().then(()=>dbg('lock screen: True Shuffle took over'),()=>dbg('lock screen: takeover blocked'))}
 /* SoundCloud's player grabs the lock screen back whenever it starts playing (new song, after a
    pause, after buffering), so take it again each time, and once more as the phone locks */
 let keepFor='',keepAt=0,keepR=0;
@@ -1022,13 +1032,23 @@ function reassert(id){
 }
 function doReassert(){
   const s=LIB.get(S.cycle[S.pos]);if(!s||s.s!=='soundcloud')return;
-  keepAt=Date.now();
-  try{keep.pause()}catch(e){}
-  const take=left=>{if(!scOn)return;keep.play().then(()=>{dbg('lock screen: taken back');updMS(curArt);msState(true)},()=>{dbg('lock screen: take back blocked');if(left)setTimeout(()=>take(left-1),1000)})};
-  setTimeout(()=>take(3),250);
+  if(swapping)return;swapping=true;keepAt=Date.now();
+  // start the spare first and only then stop the old one: the phone never sees a moment without a player
+  const take=left=>{
+    if(!scOn){swapping=false;return}
+    spare.play().then(()=>{const old=keep;keep=spare;spare=old;spareOk=true;old.pause();swapping=false;dbg('lock screen: taken back');updMS(curArt);msState(scOn)},
+      ()=>{dbg('lock screen: take back blocked');if(keep.paused)keep.play().catch(()=>{});if(left)setTimeout(()=>take(left-1),1000);else swapping=false});
+  };
+  take(3);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scOn)doReassert()});
-function keepOff(later){clearTimeout(keepT);if(later)keepT=setTimeout(()=>{if(!scOn)keep.pause()},2500);else keep.pause()}
+/* while paused the silent track stays on for half an hour, so the phone keeps the app and its lock screen player */
+function keepOff(later){
+  clearTimeout(keepT);const stop=()=>{keep.pause();spare.pause()};
+  if(!later)return stop();
+  const s=LIB.get(S.cycle[S.pos]);
+  keepT=setTimeout(()=>{if(!scOn){dbg('paused a while: letting the phone rest');stop()}},s&&s.s==='soundcloud'?30*60000:2500);
+}
 function posState(pos){const now=Date.now();if(!MS||!MS.setPositionState||!scDur||now-posAt<2000)return;posAt=now;try{MS.setPositionState({duration:scDur/1000,playbackRate:1,position:Math.min(pos,scDur)/1000})}catch(e){}}
 document.querySelectorAll('.card').forEach((c,i)=>c.style.setProperty('--i',i%6));
 /* ---------- tabs ---------- */
@@ -1113,7 +1133,7 @@ $('pv').addEventListener('click',()=>{nudge('pv','nudge-l');boost();keepOn();qui
 go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);
   tapAt=Date.now();
   if(s&&s.s==='soundcloud'&&!scOK()&&scWait){e.preventDefault();dbg('tap: play (SoundCloud still loading)');keepOn();scHold(true);return}
-  if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn&&live){stopWanting();pw.pause();keepOff()}else{dbg('tap: play');keepOn();scResume()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(!fileReady)wantPlay=true;else if(au.paused)au.play().catch(()=>{});else au.pause()}});
+  if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn&&live){stopWanting();pw.pause();keepOff(true)}else{dbg('tap: play');keepOn();scResume()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(!fileReady)wantPlay=true;else if(au.paused)au.play().catch(()=>{});else au.pause()}});
 au.addEventListener('play',()=>{$('gol').textContent='Pause';boost()});
 au.addEventListener('pause',()=>$('gol').textContent='Play');
 au.addEventListener('ended',()=>endNext());
