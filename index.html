@@ -8,6 +8,9 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
+<script>window.scReady=new Promise(ok=>{window.scDone=ok;setTimeout(()=>ok(false),15000)})</script>
+<script async src="https://w.soundcloud.com/player/api.js" onload="scDone(true)" onerror="scDone(false)"></script>
+<link rel="preconnect" href="https://w.soundcloud.com"><link rel="preconnect" href="https://i1.sndcdn.com">
 <title>True Shuffle</title>
 <style>
 :root{color-scheme:dark;--bg:#0b0b10;--ink:#f2f2f5;--mut:#9a9fb0;--soft:#17171f;--line:#262632;--band:#4b63ff;--acc:#ffe14a}
@@ -22,17 +25,17 @@ button{cursor:pointer;min-height:44px;border-radius:999px;border:1px solid var(-
 a{color:inherit}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#splash{position:fixed;inset:0;z-index:100;background:#0b0b10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;transition:opacity .45s ease,visibility .45s;animation:splashAuto .01s 3.5s forwards}
-#splash.out{opacity:0;visibility:hidden}
+#splash{position:fixed;inset:0;z-index:100;background:#0b0b10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;transition:opacity .25s ease,visibility .25s;animation:splashAuto .01s 3.5s forwards}
+#splash.out{opacity:0;visibility:hidden;pointer-events:none}
 #splash.out .sp-tile{transform:scale(1.15)}
 @keyframes splashAuto{to{opacity:0;visibility:hidden}}
-.sp-tile{width:104px;height:104px;border-radius:24px;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#4a4fd6 0%,#262a7a 55%,#14152a 100%);box-shadow:0 20px 50px rgba(60,70,220,.35),inset 0 0 0 1px rgba(255,255,255,.08);animation:spIn .6s cubic-bezier(.2,1.4,.4,1) both;transition:transform .45s ease}
-.sp-tile path{stroke-dasharray:1;stroke-dashoffset:1;animation:spDraw .7s .25s cubic-bezier(.6,0,.2,1) forwards}
-.sp-tile path:nth-child(2){animation-delay:.4s}.sp-tile path:nth-child(3){animation-delay:.55s}
+.sp-tile{width:104px;height:104px;border-radius:24px;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#4a4fd6 0%,#262a7a 55%,#14152a 100%);box-shadow:0 20px 50px rgba(60,70,220,.35),inset 0 0 0 1px rgba(255,255,255,.08);animation:spIn .35s cubic-bezier(.2,1.4,.4,1) both;transition:transform .45s ease}
+.sp-tile path{stroke-dasharray:1;stroke-dashoffset:1;animation:spDraw .35s .1s cubic-bezier(.6,0,.2,1) forwards}
+.sp-tile path:nth-child(2){animation-delay:.18s}.sp-tile path:nth-child(3){animation-delay:.26s}
 .sp-glow{position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(75,99,255,.28),transparent 65%);animation:spPulse 1.6s ease-in-out infinite}
-.sp-name{font-size:24px;font-weight:800;letter-spacing:-.02em;animation:spUp .5s .55s both cubic-bezier(.2,.8,.2,1)}
-.sp-tag{font-size:14px;color:var(--mut);margin-top:-12px;animation:spUp .5s .7s both cubic-bezier(.2,.8,.2,1)}
-.sp-dots{display:flex;gap:6px;margin-top:6px;animation:spUp .4s .85s both}
+.sp-name{font-size:24px;font-weight:800;letter-spacing:-.02em;animation:spUp .3s .15s both cubic-bezier(.2,.8,.2,1)}
+.sp-tag{font-size:14px;color:var(--mut);margin-top:-12px;animation:spUp .3s .2s both cubic-bezier(.2,.8,.2,1)}
+.sp-dots{display:flex;gap:6px;margin-top:6px;animation:spUp .3s .25s both}
 .sp-dots i{width:6px;height:6px;border-radius:50%;background:#ffe14a;animation:spDot 1s ease-in-out infinite}
 .sp-dots i:nth-child(2){animation-delay:.15s}.sp-dots i:nth-child(3){animation-delay:.3s}
 @keyframes spIn{from{opacity:0;transform:scale(.6) rotate(-12deg)}}
@@ -109,7 +112,7 @@ audio{width:100%;margin-top:20px}
 .card{background:var(--soft);border-radius:16px;padding:14px 16px;margin:14px 0}
 .card h3{font-size:18px;margin-bottom:8px}
 #dbg{font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:220px;overflow:auto;background:#0b0b10;border-radius:10px;padding:10px;margin:8px 0 0;color:#cfd3e6}
-#tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:rgba(16,16,22,.82);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border-top:1px solid rgba(255,255,255,.08)}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08)}
 #tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;border-radius:12px;padding:6px 0;min-height:50px;color:var(--mut);font-size:11px;font-weight:600;transition:color .2s}
 #tabs button.on{color:#fff}
 #tabs button.on svg{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
@@ -142,10 +145,7 @@ button:active,.file:active{transform:scale(.95)}
 #bg2{opacity:0;pointer-events:none}
 #bg2.fade{animation:bgout .8s ease forwards}
 @keyframes bgout{from{opacity:.8}to{opacity:0}}
-body.playing #art{animation:breathe 6s ease-in-out infinite}
-@keyframes breathe{50%{transform:scale(1.015)}}
 body #art.swap{animation:swapa .45s cubic-bezier(.2,.8,.2,1)}
-body.playing #art.swap{animation:swapa .45s cubic-bezier(.2,.8,.2,1),breathe 6s .45s ease-in-out infinite}
 .pl svg{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
 .pl.bump svg{animation:bump .3s cubic-bezier(.3,1.6,.5,1)}
 @keyframes bump{0%{transform:scale(.6)}}
@@ -341,7 +341,7 @@ details>div{padding-bottom:18px}
   </div>
   <div class="card">
     <div class="lbl">Troubleshooting log</div>
-    <p class="mut">Shows what the lock screen buttons send to the app.</p>
+    <p class="mut">Newest first. If something goes wrong, send a screenshot of this.</p>
     <pre id="dbg">Nothing yet.</pre>
     <div class="row"><button id="dbgc">Clear log</button></div>
   </div>
@@ -378,7 +378,6 @@ details>div{padding-bottom:18px}
 <div id="ms" role="status" hidden></div>
 <button id="upd" hidden>New version ready · tap to update</button>
 
-<script src="https://w.soundcloud.com/player/api.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -411,8 +410,9 @@ const au=$('au'),go=$('go');
 
 /* ---------- SoundCloud ---------- */
 const isSCList=u=>/on\.soundcloud\.com|soundcloud\.com\/[^\/?#]+\/(sets|likes)|soundcloud\.com\/[^\/?#]+\/?([?#]|$)/.test(u||'');
+let scWait=true; // still fetching SoundCloud's script
 const scOK=()=>!!(window.SC&&window.SC.Widget);
-const embed=(u,a)=>{const m=String(u).replace(/[?#].*$/,'').match(/^(.*)\/(s-[A-Za-z0-9]+)\/?$/);return 'https://w.soundcloud.com/player/?url='+encodeURIComponent(m?m[1]:u)+(m?'&secret_token='+m[2]:'')+'&auto_play='+(a?'true':'false')+'&visual=false&show_comments=false&hide_related=true&show_reposts=false&show_teaser=false&color=%231d3bff'};
+const embed=(u,a,at)=>{const m=String(u).replace(/[?#].*$/,'').match(/^(.*)\/(s-[A-Za-z0-9]+)\/?$/);return 'https://w.soundcloud.com/player/?url='+encodeURIComponent(m?m[1]:u)+(m?'&secret_token='+m[2]:'')+'&auto_play='+(a?'true':'false')+'&visual=false&show_comments=false&hide_related=true&show_reposts=false&show_teaser=false&color=%231d3bff'+(at>=0?'&start_track='+at:'')};
 let pw=null,pwUrl='',scOn=false,scT=0,scDur=0,drag=false;
 /* playlist mode: SoundCloud's player holds a whole playlist, so it can move on by itself
    even with the phone locked; True Shuffle then forces it onto the right song */
@@ -435,7 +435,7 @@ function isTarget(snd){
 let skipAt=0,endFired=false,lastPos=0,lastAt=0,ourSeek=0,adOn=false,artFor='';
 const safeArt=u=>{u=String(u||'');if(/^idbart:/.test(u))u=urlCache.get('art-'+u.slice(7))||'';u=u.replace('-large.','-t500x500.');return /^(https|blob:https):\/\/[^"'()\s<>\\]+$/.test(u)?u:''};
 const thumb=u=>safeArt(u).replace('-t500x500.','-t120x120.');
-function setArt(u){if(/^idbart:/.test(u||'')&&!urlCache.has('art-'+u.slice(7))){const want=artFor;artURL(u).then(x=>{if(x&&artFor===want){setArt(u);updMS(x)}});u=''}const a=safeArt(u),el=$('art');{const b=$('bg'),b2=$('bg2'),old=b.style.backgroundImage,nu=a?`url('${a}')`:'';if(old&&old!==nu){b2.style.backgroundImage=old;b2.classList.remove('fade');void b2.offsetWidth;b2.classList.add('fade')}}el.style.backgroundImage=a?`url('${a}')`:'';el.classList.toggle('has',!!a);$('bg').style.backgroundImage=a?`url('${a}')`:'';$('mth').style.backgroundImage=a?`url('${a}')`:''}
+function setArt(u){if(/^idbart:/.test(u||'')&&!urlCache.has('art-'+u.slice(7))){const want=artFor;artURL(u).then(x=>{if(x&&artFor===want){setArt(u);updMS(x)}});u=''}const a=safeArt(u),sm=thumb(u),el=$('art');{const b=$('bg'),b2=$('bg2'),old=b.style.backgroundImage,nu=sm?`url('${sm}')`:'';if(old&&old!==nu){b2.style.backgroundImage=old;b2.classList.remove('fade');void b2.offsetWidth;b2.classList.add('fade')}}el.style.backgroundImage=a?`url('${a}')`:'';el.classList.toggle('has',!!a);$('bg').style.backgroundImage=$('mth').style.backgroundImage=sm?`url('${sm}')`:''}
 function keepArt(art){const c=LIB.get(S.cycle[S.pos]);if(!c||!art||c.art)return;c.art=art;for(const p of P){let ch=false;for(const x of p.songs)if(x[2]===c.u&&!x[5]){x[5]=art;ch=true}if(ch)savePl(p)}}
 /* The lock screen only gives SoundCloud's player 30-second skip buttons. When the song suddenly
    jumps forward or back and we didn't do it, treat it as next / previous song. */
@@ -451,7 +451,7 @@ function jumpCheck(p){
 }
 /* wantPlay remembers that the person wants music. A press that lands before SoundCloud has loaded
    used to get lost; now the song starts as soon as it can, and is asked again if it doesn't. */
-let wantPlay=false,pwReady=false,loadCb=null,kT=0,started=false;
+let tapAt=0,wantPlay=false,pwReady=false,loadCb=null,kT=0,started=false;
 const onTarget=()=>scOn&&(pwMode==='pl'?curId===wantId:started);
 const waiting=w=>go.classList.toggle('wait',!!w);
 function stopWanting(){wantPlay=false;clearTimeout(kT);clearTimeout(scT);waiting(false)}
@@ -462,11 +462,11 @@ function kick(n){
   if(!n)watchStart();
   if(!onTarget()){
     if(n)dbg('song not started, trying again');
-    if(pwMode==='pl'){if(curId!==wantId||n>2){skipAt=Date.now();lastAt=0;pw.skip(plIds.indexOf(wantId))}pw.play()}
-    else if(n===2&&!started){loadW(pwUrl,true,()=>kick(3));return}
+    if(pwMode==='pl'){if(curId!==wantId||n>3){skipAt=Date.now();lastAt=0;pw.skip(plIds.indexOf(wantId))}pw.play()}
+    else if(n===4&&!started){loadW(pwUrl,true,()=>kick(5));return}
     else pw.play();
   }
-  if(n<5)kT=setTimeout(()=>kick(n+1),[1200,1800,2000,2500,3000][n]);else waiting(false);
+  if(n<6)kT=setTimeout(()=>kick(n+1),[350,650,1200,2000,2500,3000][n]);else waiting(false);
 }
 function bindW(){
   const E=SC.Widget.Events;
@@ -494,6 +494,7 @@ function bindW(){
   pw.bind(E.PLAY_PROGRESS,e=>{
     if(drag||!e||skipT||!pwReady||(wantId&&curId!==wantId))return;if(!scDur)pw.getDuration(d=>{scDur=d||0});
     if(pwMode==='tr'&&!started&&wantPlay&&(e.currentPosition||0)>0)onPlay(); // it began while loading
+    if(tapAt&&(e.currentPosition||0)>0&&onTarget()){dbg('sound after '+((Date.now()-tapAt)/1000).toFixed(1)+'s');tapAt=0}
     if((e.currentPosition||0)>1500&&onTarget())clearTimeout(kT); // really playing
     setSeek(e.relativePosition||0,e.currentPosition||0,scDur);
     jumpCheck(e.currentPosition||0);posState(e.currentPosition||0);
@@ -510,16 +511,16 @@ function bindW(){
     });
   });
 }
-function loadW(u,auto,cb0){
+function loadW(u,auto,cb0,at){
   // until the new song has loaded, the player still talks about the old one
   let done=false;pwReady=false;const cb=()=>{if(done||cb!==loadCb)return;done=true;pwReady=true;skipAt=Date.now();lastAt=0;if(cb0)cb0()};
   loadCb=cb;setTimeout(cb,12000);
   if(!pw){
-    const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='SoundCloud player';f.src=embed(u,auto);$('scw').appendChild(f);
+    const f=document.createElement('iframe');f.allow='autoplay; encrypted-media';f.title='SoundCloud player';f.src=embed(u,auto,at);$('scw').appendChild(f);
     pw=SC.Widget(f);readyCb=cb;bindW();return;
   }
   readyCb=null;const t=tokOf(u);
-  pw.load(t?t.base+'?secret_token='+t.tok:u,{auto_play:!!auto,show_artwork:true,show_comments:false,hide_related:true,visual:false,callback:cb});
+  pw.load(t?t.base+'?secret_token='+t.tok:u,{auto_play:!!auto,show_artwork:true,show_comments:false,hide_related:true,visual:false,callback:cb,...(at>=0?{start_track:at}:{})});
 }
 function getIds(cb){let n=0;const p=()=>pw.getSounds(ss=>{ss=ss||[];if((!ss.length||ss.some(x=>!x||!x.id))&&++n<32)return setTimeout(p,300);cb(ss.map(x=>x&&x.id?String(x.id):''))});p()}
 function trackPlay(s,auto){
@@ -530,7 +531,10 @@ function trackPlay(s,auto){
   loadW(s.u,auto,()=>kick());
   if(auto)waiting(true);
 }
+/* the playlist's own order at SoundCloud: remembered from last time, else the order it was added in */
+function idsOf(pl){let a=[];try{a=JSON.parse(localStorage.getItem('ts-ids:'+pl)||'[]')}catch(e){}if(a.length)return a;for(const p of P)for(const x of p.songs)if(x[3]===pl)a.push(String(x[4]));return a}
 let scFor='';
+function scHold(auto){if(scOK()||!scWait)return false;if(auto){wantPlay=true;waiting(true)}return true}
 function scPlay(s,auto){
   if(!scOK()||!s||!s.u)return false;
   $('scw').hidden=false;
@@ -546,11 +550,14 @@ function scPlay(s,auto){
   }
   pwMode='pl';pwPl=s.pl;plIds=[];curId='';scDur=0;setSeek(0,0,0);
   if(auto)waiting(true);
+  const known=idsOf(s.pl),at=known.indexOf(wantId);
   loadW(s.pl,false,()=>getIds(ids=>{
     if(pwMode!=='pl'||pwPl!==s.pl)return;
     if(!ids.includes(wantId)){const c=LIB.get(S.cycle[S.pos]);pwMode='';if(c&&c.s==='soundcloud')trackPlay(c,wantPlay);return}
-    plIds=ids;kick();
-  }));
+    plIds=ids;if(ids.join()!==known.join())try{localStorage.setItem('ts-ids:'+s.pl,JSON.stringify(ids))}catch(e){}
+    if(at>=0&&ids[at]===wantId&&!curId)curId=wantId; // already sitting on the right song
+    dbg('SoundCloud ready');kick();
+  }),at);
   return true;
 }
 /* play button / lock screen play */
@@ -570,7 +577,8 @@ async function expand(u){
   for(const hp of HELPERS){try{const r=await fetch(hp+encodeURIComponent(u));const j=await r.json();if(j&&j.url)return j.url}catch(e){}}
   return u;
 }
-function resolveSC(url){
+async function resolveSC(url){
+  await scReady;
   return new Promise(res=>{
     if(!scOK())return res(null);
     let done=false;const f=document.createElement('iframe');
@@ -654,15 +662,16 @@ function modeUI(){
 $('shf').addEventListener('click',()=>setShuffle(!shufOn()));
 $('lop').addEventListener('click',()=>{pref.loop={all:'one',one:'off',off:'all'}[loopOf()];modeUI();save();msg(LOOPS[loopOf()][1])});
 /* fast skipping: update the screen right away, switch the music once the presses stop */
-let skipT=0,holdPlayer=false;
+let lastSkip=0,skipT=0,holdPlayer=false;
 function quickSkip(dir){
   if(dir>0)countSkip();
   const s=LIB.get(S.cycle[S.pos]);
   if(!s||s.s!=='soundcloud'||!pw){if(dir>0)next(true);else prev();return}
   clearTimeout(skipT);skipT=0;
-  if(document.hidden){if(dir>0)next(true);else prev();return}
+  const quick=Date.now()-lastSkip<700;lastSkip=tapAt=Date.now();
+  if(document.hidden||!quick){if(dir>0)next(true);else prev();return}
   holdPlayer=true;if(dir>0)next(false);else prev(false);holdPlayer=false;
-  skipT=setTimeout(()=>{skipT=0;draw(true)},600);
+  skipT=setTimeout(()=>{skipT=0;draw(true)},400);
 }
 
 /* ---------- drawing ---------- */
@@ -700,7 +709,7 @@ function draw(auto){
       else if(auto)au.play().catch(()=>{});
       $('gol').textContent=au.paused&&!auto?'Play':'Pause';
       $('hn').textContent=lt;
-    }else if(s.s==='soundcloud'&&(holdPlayer||scPlay(s,auto))){
+    }else if(s.s==='soundcloud'&&(holdPlayer||scHold(auto)||scPlay(s,auto))){
       au.pause();au.hidden=true;go.removeAttribute('href');$('gol').textContent=scOn?'Pause':'Play';$('sco').href=s.u;$('sco').hidden=false;$('skw').hidden=false;
       $('hn').textContent=lt;
     }else{
@@ -930,7 +939,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-29a';
+const APP_V='2026-12-29b';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -1046,8 +1055,8 @@ $('mini').addEventListener('click',e=>{
 new MutationObserver(()=>{const p=$('gol').textContent==='Pause';go.classList.remove('bump');void go.offsetWidth;go.classList.add('bump');document.body.classList.toggle('playing',p);$('mpi').setAttribute('d',p?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4v16l13-8z')}).observe($('gol'),{childList:true,characterData:true,subtree:true});
 /* ---------- troubleshooting log ---------- */
 let DBG=[];try{DBG=JSON.parse(localStorage.getItem('ts-dbg')||'[]')}catch(e){}
-function dbg(m){const d=new Date();DBG.push(d.toTimeString().slice(0,8)+'  '+m);DBG=DBG.slice(-40);$('dbg').textContent=DBG.join('\n')||'Nothing yet.';try{localStorage.setItem('ts-dbg',JSON.stringify(DBG))}catch(e){}}
-if(DBG.length)$('dbg').textContent=DBG.join('\n');
+function dbg(m){const d=new Date();DBG.push(d.toTimeString().slice(0,8)+'  '+m);DBG=DBG.slice(-40);$('dbg').textContent=DBG.slice().reverse().join('\n');try{localStorage.setItem('ts-dbg',JSON.stringify(DBG))}catch(e){}}
+dbg('app opened, version '+APP_V);
 $('dbgc').addEventListener('click',()=>{DBG=[];dbg('log cleared')});
 document.addEventListener('visibilitychange',()=>dbg(document.hidden?'app in background':'app back on screen'));
 /* tap a song in Up next to play it now */
@@ -1078,6 +1087,8 @@ $('ql').addEventListener('click',e=>{const li=e.target.closest('[data-q]');if(!l
 $('nx').addEventListener('click',()=>{nudge('nx','nudge-r');boost();keepOn();quickSkip(1)});
 $('pv').addEventListener('click',()=>{nudge('pv','nudge-l');boost();keepOn();quickSkip(-1)});
 go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);
+  tapAt=Date.now();
+  if(s&&s.s==='soundcloud'&&!scOK()&&scWait){e.preventDefault();dbg('tap: play (SoundCloud still loading)');keepOn();scHold(true);return}
   if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn){stopWanting();pw.pause();keepOff()}else{keepOn();scResume()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(!fileReady)wantPlay=true;else if(au.paused)au.play().catch(()=>{});else au.pause()}});
 au.addEventListener('play',()=>{$('gol').textContent='Pause';boost()});
 au.addEventListener('pause',()=>$('gol').textContent='Play');
@@ -1234,6 +1245,7 @@ const L=lsLoad();
 if(L&&L.P&&L.P.length){P=L.P;S=L.S||S;pref=Object.assign(pref,L.pref||{})}
 else P=[{id:'sample',name:'Sample mix',on:true,sample:true,tmp:true,songs:SAMPLE.map(([t,a])=>[t,a,''])}];
 setPrefUI();rebuild();draw();connect();
+scReady.then(()=>{scWait=false;const w=wantPlay;if(!w)waiting(false);draw(w)});
 {let t='now';try{t=localStorage.getItem('ts-tab')||'now'}catch(e){}showTab(t)}
 if(!real()){openAdd(true);$('addb').hidden=true;showTab('lists')}
 
@@ -1305,12 +1317,12 @@ select,input[type=text],input[type=url],textarea{border-radius:12px;border-color
 .grip{width:44px;min-height:48px;margin:0 -8px 0 -6px;padding:0;border:0;border-radius:10px;background:none;color:var(--mut);display:grid;place-items:center;flex:none;touch-action:none;cursor:grab}
 .grip svg{pointer-events:none}
 .sorting,.sorting *{-webkit-user-select:none;user-select:none}
-ol.q.still li,ul.pls.still li{animation:none}
+ol.q.still li,ul.pls.still li,ol.q li:nth-child(n+13){animation:none}
 .sorting li{transition:transform .18s cubic-bezier(.2,.8,.2,1)}
 ol.q.sorting li.held,ul.pls.sorting li.held{transition:none;position:relative;z-index:3;background:#23242f;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
 ol.q li,ul.pls li{-webkit-touch-callout:none}
-#pll li{content-visibility:auto;contain-intrinsic-size:auto 64px}
-#pll.sorting li{content-visibility:visible}
+#pll li,#ql li{content-visibility:auto;contain-intrinsic-size:auto 64px}
+#pll.sorting li,#ql.sorting li{content-visibility:visible}
 .plo{flex:1;display:flex;align-items:center;gap:14px;min-height:68px;padding:0;border:0;border-radius:0;background:none;text-align:left}
 .back{display:inline-flex;align-items:center;gap:2px;padding:0 10px 0 0;border:0;background:none;color:var(--acc)}
 #pln{overflow-wrap:anywhere;margin-bottom:4px}
@@ -1322,11 +1334,11 @@ ol.q li,ul.pls li{-webkit-touch-callout:none}
 /* mini player + tab bar */
 #mini{border-radius:16px;background:#262739;border:1px solid rgba(255,255,255,.06)}
 #mini .th{border-radius:7px}
-#tabs{background:rgba(14,14,20,.78)}
+#tabs{background:#101016}
 #tabs button{font-size:10.5px;font-weight:600;letter-spacing:.01em}
 /* search + message toast */
 .srch{border-radius:12px;background:rgba(255,255,255,.07)}
 .chips a{background:rgba(255,255,255,.08)}
 </style>
-<script>(function(){var sp=document.getElementById('splash');if(!sp)return;var t0=window.__t0||Date.now();function hide(){var wait=Math.max(0,1500-(Date.now()-t0));setTimeout(function(){sp.classList.add('out');setTimeout(function(){sp.remove()},500)},wait)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hide);else hide()})();</script>
+<script>(function(){var sp=document.getElementById('splash');if(!sp)return;var t0=window.__t0||Date.now();function hide(){var wait=Math.max(0,700-(Date.now()-t0));setTimeout(function(){sp.classList.add('out');setTimeout(function(){sp.remove()},500)},wait)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hide);else hide()})();</script>
 </body></html>
