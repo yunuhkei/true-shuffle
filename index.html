@@ -303,6 +303,8 @@ details>div{padding-bottom:18px}
   <div class="card">
     <div class="lbl">Volume boost (your audio files)</div>
     <div class="row" style="margin-top:0"><input type="range" id="vb" min="100" max="300" step="10" value="100" aria-label="Volume boost for audio files"><b id="vbl">100%</b></div>
+    <p class="mut">Changes take a few seconds to kick in. The louder sound keeps playing when your phone is locked.</p>
+    <p class="mut" id="snds" role="status"></p>
   </div>
   <div class="card">
     <div class="lbl" style="margin-top:0">Equalizer (your audio files)</div>
@@ -763,7 +765,7 @@ function draw(auto){
     const left=n-S.pos-1,lt=!shufOn()?(left?`${left} more after this.`:'Last song.'):left?`${left} to go before any repeats.`:'Last song of this round.';
     if(s.s==='file'){
       keepOff();au.hidden=true;go.removeAttribute('href');$('skw').hidden=false;
-      if(curFile!==s.u){curFile=s.u;fileReady=false;wantPlay=!!auto;setSeek(0,0,0);au.pause();fileURL(s.u).then(x=>{if(curFile!==s.u)return;if(!x){msg('That song file is missing. Remove the playlist and add it again.');return}au.src=x;fileReady=true;if(wantPlay)au.play().catch(()=>{})})}
+      if(curFile!==s.u){curFile=s.u;fileReady=false;wantPlay=!!auto;setSeek(0,0,0);au.pause();fileURL(s.u).then(x=>{if(curFile!==s.u)return;if(!x){msg('That song file is missing. Remove the playlist and add it again.');return}curSrc=loud(s.u)||x;au.src=curSrc;fileReady=true;prepSounds();if(wantPlay)au.play().catch(()=>{})})}
       else if(auto&&!fileReady)wantPlay=true;
       else if(auto)au.play().catch(()=>{});
       $('gol').textContent=au.paused&&!auto?'Play':'Pause';
@@ -847,40 +849,71 @@ function addPl(name,songs){
   P.push(p);justAdded=p.id;savePl(p);rebuild();draw();msg(`Added ${songs.length} song${songs.length===1?'':'s'} to “${name}”.`);
 }
 
-/* ---------- volume boost (audio files) ---------- */
-let actx=null,gn=null,cmp=null,eqF=[],fg=null,fadingOut=false;
+/* ---------- volume boost, equalizer, fades (audio files) ----------
+   A live effect (AudioContext) goes silent when an iPhone locks. So the finished sound is made ahead of
+   time, for this song and the next, and played like any normal file. */
 const EQP={flat:[0,0,0],bass:[7,0,0],big:[11,-2,1],vocal:[-3,4,2],treble:[0,-1,6]};
 const eqv=()=>Array.isArray(pref.eq)&&pref.eq.length===3?pref.eq:[0,0,0];
-function boost(){
-  const b=(pref.boost||100)/100,e=eqv(),need=b>1||e.some(x=>x)||!!pref.fade;
-  if(!actx){
-    if(!need)return;
-    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-    try{
-      actx=new AC();const s=actx.createMediaElementSource(au);
-      const mk=(type,f,q)=>{const n=actx.createBiquadFilter();n.type=type;n.frequency.value=f;if(q)n.Q.value=q;return n};
-      eqF=[mk('lowshelf',110),mk('peaking',1000,.9),mk('highshelf',7000)];
-      gn=actx.createGain();cmp=actx.createDynamicsCompressor();fg=actx.createGain();
-      cmp.knee.value=6;cmp.ratio.value=12;cmp.attack.value=0.003;cmp.release.value=0.25;
-      s.connect(eqF[0]);eqF[0].connect(eqF[1]);eqF[1].connect(eqF[2]);eqF[2].connect(gn);gn.connect(cmp);cmp.connect(fg);fg.connect(actx.destination);
-    }catch(err){actx=null;return}
-  }
-  for(let i=0;i<3;i++)eqF[i].gain.value=e[i];
-  const top=Math.max(0,e[0],e[1],e[2]);
-  gn.gain.value=b*Math.pow(10,-top/40); // a little headroom so big bass doesn't crackle
-  cmp.threshold.value=(b>1||top>0)?-12:0;
-  if(!pref.fade&&fg){try{fg.gain.cancelScheduledValues(actx.currentTime)}catch(err){}fg.gain.value=1}
-  if(actx.state==='suspended')actx.resume().catch(()=>{});
+const sndSig=()=>{const b=pref.boost||100,e=eqv();return b>100||e.some(x=>x)||pref.fade?[b,...e,pref.fade?1:0].join():''};
+const SND=new Map(),sndBad=new Set();let sndBusy=false,curSrc='',sndT=0;
+const loud=u=>{const c=SND.get(u);return c&&c.sig&&c.sig===sndSig()?c.url:''};
+const songLen=url=>new Promise(ok=>{const a=document.createElement('audio');a.preload='metadata';const fin=v=>{clearTimeout(t);a.removeAttribute('src');ok(v)},t=setTimeout(()=>fin(0),8000);a.onloadedmetadata=()=>fin(a.duration);a.onerror=()=>fin(0);a.src=url});
+const breathe=()=>new Promise(ok=>{const c=new MessageChannel();c.port1.onmessage=()=>{c.port1.close();ok()};c.port2.postMessage(0)});
+async function makeSound(u,sig){
+  const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,url=await fileURL(u);if(!OC||!url)return null;
+  const len=await songLen(url);if(!(len>0&&len<=720)){dbg('song too long to boost');return null} // very long files would run the phone out of memory
+  const [b0,e0,e1,e2,fade]=sig.split(',').map(Number),b=b0/100,rate=44100;
+  let raw=await (await fetch(url)).arrayBuffer();
+  const buf=await new Promise((ok,no)=>{const r=new OC(2,1,rate).decodeAudioData(raw,ok,no);if(r&&r.catch)r.catch(no)});raw=null;
+  const n=buf.length,c=new OC(2,n,rate),src=c.createBufferSource();src.buffer=buf;
+  const mk=(type,f,g,q)=>{const x=c.createBiquadFilter();x.type=type;x.frequency.value=f;x.gain.value=g;if(q)x.Q.value=q;return x};
+  const top=Math.max(0,e0,e1,e2),gain=c.createGain(),cmp=c.createDynamicsCompressor(),fg=c.createGain();
+  gain.gain.value=b*Math.pow(10,-top/40); // a little headroom so big bass doesn't crackle
+  cmp.threshold.value=-12;cmp.knee.value=6;cmp.ratio.value=12;cmp.attack.value=.003;cmp.release.value=.25;
+  const chain=[src,mk('lowshelf',110,e0),mk('peaking',1000,e1,.9),mk('highshelf',7000,e2),gain];
+  if(b>1||top>0)chain.push(cmp);
+  if(fade&&buf.duration>12){const d=buf.duration;fg.gain.setValueAtTime(0,0);fg.gain.linearRampToValueAtTime(1,1.6);fg.gain.setValueAtTime(1,d-3);fg.gain.linearRampToValueAtTime(0,d);chain.push(fg)}
+  chain.push(c.destination);for(let k=1;k<chain.length;k++)chain[k-1].connect(chain[k]);src.start();
+  const out=await new Promise((ok,no)=>{c.oncomplete=e=>ok(e.renderedBuffer);const r=c.startRendering();if(r&&r.catch)r.catch(no)});
+  const L=out.getChannelData(0),R=out.getChannelData(1),head=new DataView(new ArrayBuffer(44)),w=(o,t)=>{for(let k=0;k<t.length;k++)head.setUint8(o+k,t.charCodeAt(k))};
+  w(0,'RIFF');head.setUint32(4,36+n*4,true);w(8,'WAVEfmt ');head.setUint32(16,16,true);head.setUint16(20,1,true);head.setUint16(22,2,true);head.setUint32(24,rate,true);head.setUint32(28,rate*4,true);head.setUint16(32,4,true);head.setUint16(34,16,true);w(36,'data');head.setUint32(40,n*4,true);
+  const lim=x=>x>.8?.8+.19*Math.tanh((x-.8)/.19):x<-.8?-.8-.19*Math.tanh((-x-.8)/.19):x; // round off peaks instead of cutting them
+  const parts=[head.buffer],step=220500;
+  for(let at=0;at<n;at+=step){const m=Math.min(step,n-at),a=new Int16Array(m*2);for(let k=0;k<m;k++){a[2*k]=lim(L[at+k])*32767;a[2*k+1]=lim(R[at+k])*32767}parts.push(a.buffer);await breathe()}
+  return new Blob(parts,{type:'audio/wav'});
 }
-function fadeTo(v,sec){if(!fg||!actx)return;const t=actx.currentTime;try{fg.gain.cancelScheduledValues(t);fg.gain.setValueAtTime(fg.gain.value,t);fg.gain.linearRampToValueAtTime(v,t+Math.max(.05,sec))}catch(err){fg.gain.value=v}}
-au.addEventListener('loadstart',()=>{fadingOut=false});
-au.addEventListener('playing',()=>{if(!pref.fade||!fg)return;fadingOut=false;if(au.currentTime<1.5){fg.gain.value=0;fadeTo(1,1.6)}else fadeTo(1,.25)});
-au.addEventListener('timeupdate',()=>{if(!pref.fade||!fg||fadingOut||!(au.duration>12))return;const left=au.duration-au.currentTime;if(left<=3&&left>0){fadingOut=true;fadeTo(0,left)}});
-au.addEventListener('seeked',()=>{if(pref.fade&&fg&&au.duration-au.currentTime>3){fadingOut=false;fadeTo(1,.2)}});
+const fileAt=k=>{const x=LIB.get(S.cycle[S.pos+k]);return x&&x.s==='file'?x.u:''};
+async function prepSounds(){
+  const sig=sndSig();if(sndBusy)return;
+  const u=sig?[fileAt(0),fileAt(1)].find(x=>x&&!loud(x)&&!sndBad.has(x+sig)):'';
+  $('snds').textContent=u&&u===fileAt(0)?'Getting this song ready with your sound settings…':'';
+  if(!u)return;
+  sndBusy=true;const t=Date.now();
+  try{
+    const b=await makeSound(u,sig);
+    if(!b)sndBad.add(u+sig);
+    else if(sig===sndSig()){const o=SND.get(u);SND.set(u,{sig,url:URL.createObjectURL(b)});if(o&&o.url!==curSrc)URL.revokeObjectURL(o.url);dbg((u===curFile?'this':'next')+' song boosted in '+((Date.now()-t)/1000).toFixed(1)+'s')}
+  }catch(err){sndBad.add(u+sig);dbg('could not boost a song: '+(err&&err.name||err))}
+  sndBusy=false;
+  const near=[fileAt(-1),fileAt(0),fileAt(1)];
+  for(const [k,v] of SND)if(!near.includes(k)&&v.url!==curSrc){URL.revokeObjectURL(v.url);SND.delete(k)}
+  swapSound();prepSounds();
+}
+/* put the finished version in place of the one that's on, at the same spot */
+async function swapSound(){
+  if(!curFile||!fileReady||au.ended||(document.hidden&&!au.paused))return; // never touch a playing song while the phone is locked
+  const u=curFile,to=loud(u)||(sndSig()?'':await fileURL(u));
+  if(!to||to===curSrc||u!==curFile)return;
+  const at=au.currentTime,on=!au.paused;curSrc=to;
+  au.addEventListener('loadedmetadata',()=>{if(curSrc!==to)return;if(at>.05)au.currentTime=at},{once:true});
+  au.src=to;if(on)au.play().catch(()=>{});
+}
+function soundChanged(){save();clearTimeout(sndT);sndT=setTimeout(()=>{swapSound();prepSounds()},500)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)swapSound()});
 function eqUI(){const e=eqv();for(let i=0;i<3;i++){$('eq'+i).value=e[i];$('eq'+i+'l').textContent=(e[i]>0?'+':'')+e[i]+' dB'}let k='custom';for(const n in EQP)if(EQP[n].every((x,i)=>x===e[i]))k=n;$('eqp').value=k;$('fade').checked=!!pref.fade}
-$('eqp').addEventListener('change',e=>{const v=EQP[e.target.value];if(v)pref.eq=v.slice();eqUI();boost();save()});
-for(let i=0;i<3;i++)$('eq'+i).addEventListener('input',e=>{const v=eqv().slice();v[i]=+e.target.value;pref.eq=v;eqUI();boost();save()});
-$('fade').addEventListener('change',e=>{pref.fade=e.target.checked;boost();save()});
+$('eqp').addEventListener('change',e=>{const v=EQP[e.target.value];if(v)pref.eq=v.slice();eqUI();soundChanged()});
+for(let i=0;i<3;i++)$('eq'+i).addEventListener('input',e=>{const v=eqv().slice();v[i]=+e.target.value;pref.eq=v;eqUI();soundChanged()});
+$('fade').addEventListener('change',e=>{pref.fade=e.target.checked;soundChanged()});
 /* ---------- sleep timer ---------- */
 let sleepAt=0,sleepEnd=false,sleepM=0,slI=0;
 function setSleep(m){sleepM=m;sleepEnd=m===-1;sleepAt=m>0?Date.now()+m*60000:0;clearInterval(slI);if(sleepAt)slI=setInterval(chkSleep,5000);sleepUI();if(m)msg(m===-1?'Music stops after this song.':`Music stops in ${m>=60?m/60+' hour':m+' minutes'}.`)}
@@ -943,7 +976,7 @@ $('bkr').addEventListener('change',async e=>{
   }
   if(d.pref&&typeof d.pref==='object')for(const k of ['svc','spread','boost','eq','fade','skipless','shuffle','loop'])if(k in d.pref)pref[k]=d.pref[k];
   if(d.ST&&typeof d.ST==='object'&&!Array.isArray(d.ST)){for(const i in d.ST){const x=d.ST[i];if(x&&typeof x==='object')ST[i]={p:+x.p||0,k:+x.k||0}}stSave()}
-  lsSave();rebuild();setPrefUI();eqUI();statsUI();draw();msg(`Restored ${n} playlist${n===1?'':'s'} from your backup.`);
+  lsSave();rebuild();setPrefUI();eqUI();statsUI();draw();soundChanged();msg(`Restored ${n} playlist${n===1?'':'s'} from your backup.`);
 });
 /* ---------- search: find it somewhere else, paste the link ---------- */
 const ELSE=['soundcloud','yt','spotify','ytm','apple'];
@@ -992,13 +1025,12 @@ $('qadd').addEventListener('click',async()=>{
     $('qlk').value='';runSearch();
   }finally{b.disabled=false;b.classList.remove('busy')}
 });
-$('vb').addEventListener('input',e=>{pref.boost=+e.target.value;$('vbl').textContent=pref.boost+'%';boost();save()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&actx.state!=='running')actx.resume().catch(()=>{})});
+$('vb').addEventListener('input',e=>{pref.boost=+e.target.value;$('vbl').textContent=pref.boost+'%';soundChanged()});
 /* ---------- add panel ---------- */
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-29g';
+const APP_V='2026-12-29h';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -1023,10 +1055,10 @@ function updMS(art){
 const msState=p=>{try{if(MS)MS.playbackState=p?'playing':'paused'}catch(e){}};
 if(MS){
   const H=(a,f)=>{try{MS.setActionHandler(a,f)}catch(e){}};
-  H('nexttrack',()=>{dbg('lock screen: next');boost();quickSkip(1)});
-  H('seekforward',()=>{dbg('lock screen: skip forward');boost();quickSkip(1)});
-  H('seekbackward',()=>{dbg('lock screen: skip back');boost();quickSkip(-1)});
-  H('previoustrack',()=>{dbg('lock screen: previous');boost();quickSkip(-1)});
+  H('nexttrack',()=>{dbg('lock screen: next');quickSkip(1)});
+  H('seekforward',()=>{dbg('lock screen: skip forward');quickSkip(1)});
+  H('seekbackward',()=>{dbg('lock screen: skip back');quickSkip(-1)});
+  H('previoustrack',()=>{dbg('lock screen: previous');quickSkip(-1)});
   const lockPlay=()=>{const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.play().catch(()=>{});else if(pw){keepOn();msState(true);scResume()}};
   H('play',()=>{dbg('lock screen: play');lockPlay()});
   H('pause',()=>{dbg('lock screen: pause');au.pause();pauseSC()});
@@ -1150,17 +1182,17 @@ $('qx').addEventListener('click',()=>{$('q').value='';runSearch();$('q').blur()}
 $('qrl').addEventListener('click',e=>{
   const li=e.target.closest('[data-j]');if(!li)return;li.classList.add('tap');
   const j=+li.dataset.j;if(j===S.pos){showTab('now','up');return}
-  boost();keepOn();jumpTo(j);$('q').value='';runSearch();showTab('now','up');
+  keepOn();jumpTo(j);$('q').value='';runSearch();showTab('now','up');
 });
-$('ql').addEventListener('click',e=>{const li=e.target.closest('[data-q]');if(!li||e.target.closest('.grip'))return;li.classList.add('tap');boost();keepOn();jumpTo(S.pos+ +li.dataset.q);showTab('now','up')});
+$('ql').addEventListener('click',e=>{const li=e.target.closest('[data-q]');if(!li||e.target.closest('.grip'))return;li.classList.add('tap');keepOn();jumpTo(S.pos+ +li.dataset.q);showTab('now','up')});
 /* ---------- events ---------- */
-$('nx').addEventListener('click',()=>{nudge('nx','nudge-r');boost();keepOn();quickSkip(1)});
-$('pv').addEventListener('click',()=>{nudge('pv','nudge-l');boost();keepOn();quickSkip(-1)});
+$('nx').addEventListener('click',()=>{nudge('nx','nudge-r');keepOn();quickSkip(1)});
+$('pv').addEventListener('click',()=>{nudge('pv','nudge-l');keepOn();quickSkip(-1)});
 go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);
   tapAt=Date.now();
   if(s&&s.s==='soundcloud'&&!scOK()&&scWait){e.preventDefault();dbg('tap: play (SoundCloud still loading)');keepOn();scHold(true);return}
-  if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(moving()){dbg('tap: pause');pauseSC()}else{dbg('tap: play');keepOn();scResume()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(!fileReady)wantPlay=true;else if(au.paused)au.play().catch(()=>{});else au.pause()}});
-au.addEventListener('play',()=>{$('gol').textContent='Pause';boost()});
+  if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(moving()){dbg('tap: pause');pauseSC()}else{dbg('tap: play');keepOn();scResume()}return}if(s&&s.s==='file'){e.preventDefault();if(!fileReady)wantPlay=true;else if(au.paused)au.play().catch(()=>{});else au.pause()}});
+au.addEventListener('play',()=>{$('gol').textContent='Pause'});
 au.addEventListener('pause',()=>$('gol').textContent='Play');
 au.addEventListener('error',()=>{if(au.getAttribute('src'))dbg('song file error '+(au.error?au.error.code:''))});
 au.addEventListener('pause',()=>{if(!au.ended&&curFile)dbg('song file paused at '+fmt(au.currentTime*1000)+(document.hidden?', screen off or app closed':''))});
@@ -1237,7 +1269,7 @@ $('pll').addEventListener('click',e=>{
   const p=P.find(x=>x.id===openId);if(!p)return;
   if(!p.on){msg('Turn this playlist on first to play it.');return}
   const j=S.cycle.indexOf(idOf(p.songs[+li.dataset.k]));if(j<0)return;
-  boost();keepOn();if(j===S.pos)draw(true);else jumpTo(j);showTab('now','up');
+  keepOn();if(j===S.pos)draw(true);else jumpTo(j);showTab('now','up');
 });
 let plrT=0;
 $('plr').addEventListener('click',()=>{
