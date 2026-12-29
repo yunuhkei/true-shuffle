@@ -964,7 +964,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-29d';
+const APP_V='2026-12-29e';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -994,14 +994,8 @@ if(MS){
   H('seekbackward',()=>{dbg('lock screen: skip back');boost();quickSkip(-1)});
   H('previoustrack',()=>{dbg('lock screen: previous');boost();quickSkip(-1)});
   const lockPlay=()=>{const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.play().catch(()=>{});else if(pw){keepOn();msState(true);scResume()}};
-  let pausedAt=0;
   H('play',()=>{dbg('lock screen: play');lockPlay()});
-  H('pause',()=>{
-    const s=LIB.get(S.cycle[S.pos]),sc=s&&s.s==='soundcloud';
-    // the silent track is still on while paused, so the phone may send "pause" for the play button
-    if(sc&&!scOn&&!wantPlay&&!keep.paused&&Date.now()-pausedAt>1000){dbg('lock screen: pause while paused, so play');lockPlay();return}
-    dbg('lock screen: pause');pausedAt=Date.now();au.pause();stopWanting();if(pw)pw.pause();keepOff(sc);msState(false);
-  });
+  H('pause',()=>{dbg('lock screen: pause');au.pause();stopWanting();if(pw)pw.pause();keepOff();msState(false)});
   H('seekto',e=>{if(!e||e.seekTime==null)return;const s=LIB.get(S.cycle[S.pos]);if(s&&s.s==='file')au.currentTime=e.seekTime;else if(pw){ourSeek=Date.now();pw.seekTo(e.seekTime*1000)}});
 }
 au.addEventListener('play',()=>msState(true));au.addEventListener('pause',()=>msState(false));
@@ -1036,18 +1030,16 @@ function doReassert(){
   // start the spare first and only then stop the old one: the phone never sees a moment without a player
   const take=left=>{
     if(!scOn){swapping=false;return}
-    spare.play().then(()=>{const old=keep;keep=spare;spare=old;spareOk=true;old.pause();swapping=false;dbg('lock screen: taken back');updMS(curArt);msState(scOn)},
-      ()=>{dbg('lock screen: take back blocked');if(keep.paused)keep.play().catch(()=>{});if(left)setTimeout(()=>take(left-1),1000);else swapping=false});
+    spare.play().then(()=>{const old=keep;keep=spare;spare=old;spareOk=true;old.pause();swapping=false;if(!scOn){keep.pause();msState(false);return}dbg('lock screen: taken back');updMS(curArt);msState(scOn)},
+      ()=>{dbg('lock screen: take back blocked');if(scOn&&keep.paused)keep.play().catch(()=>{});if(left)setTimeout(()=>take(left-1),1000);else swapping=false});
   };
   take(3);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scOn)doReassert()});
-/* while paused the silent track stays on for half an hour, so the phone keeps the app and its lock screen player */
+/* paused means the silent track is paused too: if it kept going, the lock screen would count on as if music played */
 function keepOff(later){
   clearTimeout(keepT);const stop=()=>{keep.pause();spare.pause()};
-  if(!later)return stop();
-  const s=LIB.get(S.cycle[S.pos]);
-  keepT=setTimeout(()=>{if(!scOn){dbg('paused a while: letting the phone rest');stop()}},s&&s.s==='soundcloud'?30*60000:2500);
+  if(later)keepT=setTimeout(()=>{if(!scOn)stop()},2500);else stop();
 }
 function posState(pos){const now=Date.now();if(!MS||!MS.setPositionState||!scDur||now-posAt<2000)return;posAt=now;try{MS.setPositionState({duration:scDur/1000,playbackRate:1,position:Math.min(pos,scDur)/1000})}catch(e){}}
 document.querySelectorAll('.card').forEach((c,i)=>c.style.setProperty('--i',i%6));
@@ -1133,7 +1125,7 @@ $('pv').addEventListener('click',()=>{nudge('pv','nudge-l');boost();keepOn();qui
 go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);
   tapAt=Date.now();
   if(s&&s.s==='soundcloud'&&!scOK()&&scWait){e.preventDefault();dbg('tap: play (SoundCloud still loading)');keepOn();scHold(true);return}
-  if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn&&live){stopWanting();pw.pause();keepOff(true)}else{dbg('tap: play');keepOn();scResume()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(!fileReady)wantPlay=true;else if(au.paused)au.play().catch(()=>{});else au.pause()}});
+  if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(scOn&&live){stopWanting();pw.pause();keepOff()}else{dbg('tap: play');keepOn();scResume()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(!fileReady)wantPlay=true;else if(au.paused)au.play().catch(()=>{});else au.pause()}});
 au.addEventListener('play',()=>{$('gol').textContent='Pause';boost()});
 au.addEventListener('pause',()=>$('gol').textContent='Play');
 au.addEventListener('ended',()=>endNext());
