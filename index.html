@@ -464,6 +464,15 @@ function pauseSC(){
   stopWanting();if(pw)pw.pause();keepOff();
   scOn=live=evPlay=false;$('gol').textContent='Play';msState(false);
 }
+/* a song that says it plays but has stopped moving: nudge it, then fetch it again at the same spot */
+let nudged=false;
+setInterval(()=>{
+  if(!(live||nudged)||!scOn||!wantPlay||!pwReady||adOn||drag||skipT||!progAt){nudged=false;return}
+  const still=Date.now()-progAt;if(still<8000){nudged=false;return}
+  if(!nudged){nudged=true;dbg('song froze at '+fmt(progPos)+(navigator.onLine===false?', no signal':'')+', nudging it');pw.play();return}
+  if(still<20000||navigator.onLine===false)return; // no signal: SoundCloud carries on by itself once it's back
+  heldId=S.cycle[S.pos];heldPos=progPos;live=false;progAt=0;nudged=false;sawPlay=sawBlock=false;kick(3);
+},2000);
 /* must be able to run straight from a tap: iPhones only let sound start right at a tap */
 function askPlay(){if(pwMode==='pl'&&curId!==wantId){skipAt=Date.now();lastAt=0;pw.skip(plIds.indexOf(wantId))}pw.play()}
 function kick(n){
@@ -501,7 +510,8 @@ let priming=false,primed=false;
 function prime(){
   if(wantPlay)return;
   if(!IOS||primed||!pwReady){waiting(false);return}
-  primed=priming=true;askPlay();setTimeout(endPrime,6000);
+  primed=priming=true;sawPlay=false;askPlay();setTimeout(endPrime,6000);
+  for(const ms of [300,700,1200,2000,3000])setTimeout(()=>{if(priming&&!wantPlay&&!sawPlay)askPlay()},ms); // the very first request is sometimes ignored
 }
 function endPrime(){if(!priming)return;priming=false;scOn=false;if(!wantPlay)waiting(false);dbg('first song fetched, ready for a tap')}
 function bindW(){
@@ -547,7 +557,11 @@ function bindW(){
     // switch to the next True Shuffle song just before this one ends, while the music is still playing
     if(pwMode==='pl'&&!endFired&&scDur>5000&&curId===wantId&&(e.currentPosition||0)>=scDur-1200){endFired=true;endNext()}
   });
-  pw.bind(E.PAUSE,()=>{evPlay=false;if(priming&&!wantPlay){setTimeout(()=>{if(!evPlay)endPrime()},250);return}if(sawPlay&&!live)sawBlock=true;if(live&&!heldId){heldId=S.cycle[S.pos];heldPos=progPos}live=false;lastAt=0;msState(false);scOn=false;$('gol').textContent='Play';keepOff(true)});
+  pw.bind(E.PAUSE,()=>{evPlay=false;if(priming&&!wantPlay){setTimeout(()=>{if(!evPlay)endPrime()},250);return}if(sawPlay&&!live)sawBlock=true;
+    // not asked for by the app: note who did it (if the silent track stopped too, it was the phone)
+    if(live&&wantPlay&&pwReady&&!skipT&&Date.now()-skipAt>3000&&!(scDur&&progPos>scDur-3000)){const at=fmt(progPos),bg=document.hidden;setTimeout(()=>{if(!evPlay)dbg('MUSIC STOPPED at '+at+', '+(keep.paused?'by the phone (call, earbuds, other app)':'by SoundCloud or its lock screen button')+(bg?', screen off or app closed':', app open'))},400)}
+    if(live&&!heldId){heldId=S.cycle[S.pos];heldPos=progPos}live=false;lastAt=0;msState(false);scOn=false;$('gol').textContent='Play';keepOff(true)});
+  pw.bind(E.ERROR,()=>dbg('SoundCloud error on: '+$('tt').textContent.slice(0,40)));
   pw.bind(E.SEEK,e=>{dbg('SoundCloud seek to '+fmt(e&&e.currentPosition));if(e)jumpCheck(e.currentPosition||0)});
   pw.bind(E.FINISH,()=>{if(!pwReady)return;scOn=live=evPlay=false;$('gol').textContent='Play';
     pw.getCurrentSound(snd=>{
@@ -721,7 +735,7 @@ function quickSkip(dir){
 
 /* ---------- drawing ---------- */
 function resetTime(){
-  live=false;scDur=0;posAt=0;lastAt=0;endFired=false;setSeek(0,0,0);
+  live=nudged=false;scDur=0;posAt=0;lastAt=0;endFired=false;setSeek(0,0,0);
   try{if(MS&&MS.setPositionState)MS.setPositionState()}catch(e){}
 }
 /* lists are only built when you can see them, so a song change stays quick */
@@ -871,14 +885,14 @@ $('fade').addEventListener('change',e=>{pref.fade=e.target.checked;boost();save(
 let sleepAt=0,sleepEnd=false,sleepM=0,slI=0;
 function setSleep(m){sleepM=m;sleepEnd=m===-1;sleepAt=m>0?Date.now()+m*60000:0;clearInterval(slI);if(sleepAt)slI=setInterval(chkSleep,5000);sleepUI();if(m)msg(m===-1?'Music stops after this song.':`Music stops in ${m>=60?m/60+' hour':m+' minutes'}.`)}
 function chkSleep(){if(!sleepAt)return;if(Date.now()>=sleepAt)sleepNow();else sleepUI()}
-function sleepNow(){stopWanting();sleepAt=0;sleepEnd=false;sleepM=0;clearInterval(slI);try{au.pause()}catch(e){}if(pw)try{pw.pause()}catch(e){}keepOff();msState(false);sleepUI();msg('Sleep timer: music stopped. Goodnight.')}
+function sleepNow(){dbg('sleep timer stopped the music');stopWanting();sleepAt=0;sleepEnd=false;sleepM=0;clearInterval(slI);try{au.pause()}catch(e){}if(pw)try{pw.pause()}catch(e){}keepOff();msState(false);sleepUI();msg('Sleep timer: music stopped. Goodnight.')}
 let slLast='';
 function sleepUI(){const t=sleepEnd?'Sleep: stops after this song':sleepAt?'Sleep: stops in '+Math.max(1,Math.ceil((sleepAt-Date.now())/60000))+' min':'';if(t===slLast)return;slLast=t;$('slt').textContent=t?t.replace('Sleep: s','S')+'.':'The music stops by itself when the timer runs out.';$('slpi').textContent=t;$('slpi').hidden=!t;for(const b of $('slb').children)b.classList.toggle('on',+b.dataset.m===sleepM)}
 function endNext(){
   if(sleepEnd){sleepNow();return}
   if(loopOf()==='one'){replay();return}
   if(loopOf()==='off'&&S.pos>=S.cycle.length-1){
-    stopWanting();try{au.pause()}catch(e){}if(pw)try{pw.pause()}catch(e){}keepOff();msState(false);next(false);msg('That was the last song.');return;
+    stopWanting();try{au.pause()}catch(e){}if(pw)try{pw.pause()}catch(e){}keepOff();msState(false);next(false);dbg('last song, loop is off');msg('That was the last song.');return;
   }
   next(true);
 }
@@ -984,7 +998,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&act
 const openAdd=(o,f)=>{$('af').hidden=!o;$('addb').setAttribute('aria-expanded',o);$('addb').textContent=o?'Close':'+ Add songs';if(o&&f)$('tx').focus()};
 $('addb').addEventListener('click',()=>openAdd($('af').hidden,true));
 /* ---------- updates ---------- */
-const APP_V='2026-12-29f';
+const APP_V='2026-12-29g';
 function checkUpdate(first){
   fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if(!j||!j.v||j.v===APP_V)return;
@@ -1111,7 +1125,7 @@ $('mini').addEventListener('click',e=>{
 new MutationObserver(()=>{const p=$('gol').textContent==='Pause';go.classList.remove('bump');void go.offsetWidth;go.classList.add('bump');document.body.classList.toggle('playing',p);$('mpi').setAttribute('d',p?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4v16l13-8z')}).observe($('gol'),{childList:true,characterData:true,subtree:true});
 /* ---------- troubleshooting log ---------- */
 let DBG=[];try{DBG=JSON.parse(localStorage.getItem('ts-dbg')||'[]')}catch(e){}
-function dbg(m){const d=new Date();DBG.push(d.toTimeString().slice(0,8)+'  '+m);DBG=DBG.slice(-40);$('dbg').textContent=DBG.slice().reverse().join('\n');try{localStorage.setItem('ts-dbg',JSON.stringify(DBG))}catch(e){}}
+function dbg(m){const d=new Date();DBG.push(d.toTimeString().slice(0,8)+'  '+m);DBG=DBG.slice(-100);$('dbg').textContent=DBG.slice().reverse().join('\n');try{localStorage.setItem('ts-dbg',JSON.stringify(DBG))}catch(e){}}
 dbg('app opened, version '+APP_V);
 $('dbgc').addEventListener('click',()=>{DBG=[];dbg('log cleared')});
 document.addEventListener('visibilitychange',()=>dbg(document.hidden?'app in background':'app back on screen'));
@@ -1148,6 +1162,8 @@ go.addEventListener('click',e=>{const s=LIB.get(S.cycle[S.pos]);
   if(s&&s.s==='soundcloud'&&pw&&!$('scw').hidden){e.preventDefault();if(moving()){dbg('tap: pause');pauseSC()}else{dbg('tap: play');keepOn();scResume()}return}if(s&&s.s==='file'){e.preventDefault();boost();if(!fileReady)wantPlay=true;else if(au.paused)au.play().catch(()=>{});else au.pause()}});
 au.addEventListener('play',()=>{$('gol').textContent='Pause';boost()});
 au.addEventListener('pause',()=>$('gol').textContent='Play');
+au.addEventListener('error',()=>{if(au.getAttribute('src'))dbg('song file error '+(au.error?au.error.code:''))});
+au.addEventListener('pause',()=>{if(!au.ended&&curFile)dbg('song file paused at '+fmt(au.currentTime*1000)+(document.hidden?', screen off or app closed':''))});
 au.addEventListener('ended',()=>endNext());
 $('spr').addEventListener('change',e=>{pref.spread=e.target.checked;rebuild(true);draw()});
 $('svc').addEventListener('change',e=>{pref.svc=e.target.value;save();draw()});
